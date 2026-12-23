@@ -90,7 +90,7 @@ a.go{display:inline-flex;align-items:center;justify-content:center;text-decorati
 #lb img{width:100%;height:100%;object-fit:contain;background:#fff;border-radius:12px}
 #lb .nav{display:flex;justify-content:center;gap:12px}
 #lb button,#lb a{font:inherit;font-weight:600;min-height:44px;padding:8px 18px;border-radius:12px;border:2px solid #fff;background:transparent;color:#fff;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
-body.solo #f,body.solo #ideasSec,body.solo #savedSec{display:none!important}
+body.solo #f,body.solo #ideasSec,body.solo #savedSec,body.solo #samplesSec,body.solo #keyBox{display:none!important}
 #soloBar{display:none}body.solo #soloBar{display:block}
 ol.steps li::before{content:counter(s);width:44px;height:44px;border-radius:50%;background:var(--sun);color:var(--sunink);font:800 22px/44px "Baloo 2",sans-serif;text-align:center}
 ol.steps li.done::before{content:"✓";background:var(--teal);color:#fff}
@@ -107,6 +107,12 @@ ol.steps li.done .txt{opacity:.6}
 .saved{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 footer{background:var(--ink);color:var(--bg);padding:24px 0;font-size:14px}
 a{color:var(--teal)}
+@media print{
+:root{color-scheme:light}
+body>*:not(#guideSec),#guide button,#guide a,#guide .revise,#guide .bar,#guide .bar~.legend,#guide .steps label{display:none!important}
+#guideSec{padding:0}.guide{border:0;padding:0}ol.steps li,.fact,.note{break-inside:avoid}
+ol.steps li{grid-template-columns:48px minmax(0,1fr) 200px}ol.steps li .spicw{grid-column:auto}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @keyframes spin{to{transform:rotate(360deg)}}
 .spin{display:inline-block;width:16px;height:16px;border:3px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite;vertical-align:-3px;margin-right:6px}
@@ -190,6 +196,14 @@ a{color:var(--teal)}
 </div>
 
 <div class="wrap" id="soloBar" style="padding-top:20px"><button class="ghost" id="homeBtn" type="button">Về trang chính</button></div>
+<section id="samplesSec" hidden>
+ <div class="wrap">
+  <h2>Bài mẫu xem ngay</h2>
+  <p style="color:var(--mute);margin:6px 0 0">Soạn sẵn, không cần khóa API.</p>
+  <div class="grid" id="samples"></div>
+ </div>
+</section>
+
 <section id="ideasSec" hidden>
  <div class="wrap">
   <h2 id="ideasTitle">Ý tưởng cho bạn</h2>
@@ -217,6 +231,7 @@ a{color:var(--teal)}
 </div>
 <footer><div class="wrap">Nội dung do AI tạo ra để tham khảo. Khi làm cùng trẻ em, người lớn nên giữ kéo, dao rọc giấy, súng keo nóng và giám sát.</div></footer>
 
+<script src="samples.js"></script>
 <script>
 {
 const TOPICS=["Tết","Trung thu","Quà tặng","Đồ cho trẻ em","Giáng sinh","20/11 tặng thầy cô","8/3 và 20/10","Sinh nhật","Trang trí nhà","Đồ tái chế","Thiên nhiên, cây lá","Con vật dễ thương"];
@@ -420,6 +435,7 @@ async function genPics(){
 }
 
 async function moreIdeas(){
+ if(!sample){noAI();return}
  if(busy||!sample||!S.ideas.length)return;
  busy=true;const b=$("moreBtn");b.disabled=true;$("moreSt").innerHTML='<span class="spin"></span>Đang nghĩ thêm ý tưởng…';
  const t=S.ideas[0]._topic,web=$("web").checked;
@@ -435,6 +451,7 @@ async function moreIdeas(){
 $("moreBtn").addEventListener("click",moreIdeas);
 
 async function changeIdea(i,btn){
+ if(!sample){noAI();return}
  if(busy||!sample)return;
  const old=S.ideas[i],wish=($("chg-"+i)?.value||"").trim();
  busy=true;btn.disabled=true;btn.innerHTML='<span class="spin"></span>';
@@ -538,6 +555,7 @@ async function guidePic(){
 }
 
 async function getGuide(x,btn){
+ if(!sample){noAI();return}
  if(busy||!sample)return;
  busy=true;document.querySelectorAll("#ideas button").forEach(b=>b.disabled=true);
  const old=btn.textContent;btn.innerHTML='<span class="spin"></span>Đang soạn hướng dẫn…';
@@ -581,7 +599,7 @@ function drawGuide(){
  $("guide").innerHTML=`
  <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:start">
   <div><small style="color:var(--mute)">${esc(g._kind==="ve"?"Vẽ":"Thủ công")} · ${esc(g._topic)}</small><h2>${esc(g.tieu_de)}</h2></div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="ghost" style="display:inline-flex;align-items:center;text-decoration:none" href="${ART}#g-${esc(g._id)}" target="_blank" rel="noopener" id="tabLink">Mở trong tab mới</a><button class="ghost" id="saveBtn">${saved?"Đã lưu":"Lưu hướng dẫn"}</button><button class="ghost" id="copyBtn">Sao chép</button></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="ghost" style="display:inline-flex;align-items:center;text-decoration:none" href="${ART}#g-${esc(g._id)}" target="_blank" rel="noopener" id="tabLink">Mở trong tab mới</a><button class="ghost" id="saveBtn">${saved?"Đã lưu":"Lưu hướng dẫn"}</button><button class="ghost" id="copyBtn">Sao chép</button><button class="ghost" id="printBtn">In</button></div>
  </div>
  <div class="hero" style="margin-top:12px">
   <div class="pic" style="margin:0">${g._svg?`<img alt="Ảnh mẫu: ${esc(g.tieu_de)}" src="${svgURL(g._svg)}">`:g._picWait?'<div><span class="spin"></span>Đang vẽ ảnh mẫu…</div>':"Chưa có ảnh mẫu"}</div>
@@ -623,6 +641,8 @@ $("guide").addEventListener("click",e=>{
  const t=e.target.closest("button");if(!t)return;
  if(t.id==="saveBtn"){const l=load("xyt-saved",[]);if(!l.some(s=>s._id===S.guide._id)){l.unshift(S.guide);save("xyt-saved",l.slice(0,30))}drawGuide();drawSaved()}
  if(t.id==="copyBtn"){navigator.clipboard.writeText(toText(S.guide)).then(()=>{t.textContent="Đã sao chép"},()=>{t.textContent="Không sao chép được"})}
+ if(t.id==="printBtn"){print();return}
+ if(["revBtn","stepBtn","picBtn"].includes(t.id)&&!sample){noAI();return}
  if(t.id==="revBtn"){reviseGuide(t);return}
  if(t.id==="stepBtn"){if(!S.guide._stepWait&&sample){S.guide._stepSvg="";stepPics()}return}
  if(t.id==="picBtn"){if(!busy&&sample)guidePic();return}
@@ -641,6 +661,19 @@ function toText(g){
  if((g.bien_tau||[]).length)L.push("","BIẾN TẤU",...g.bien_tau.map(x=>"- "+x));
  return L.join("\n");
 }
+
+// Bài mẫu nằm ở file riêng; khi chỉ đăng mình index.html (artifact) thì phần này tự ẩn.
+const SAMPLES=window.XYT_SAMPLES||[];
+$("samplesSec").hidden=!SAMPLES.length;
+$("samples").innerHTML=SAMPLES.map((g,i)=>`<article class="idea">
+  <div class="pic"><img alt="Ảnh mẫu: ${esc(g.tieu_de)}" src="${svgURL(g._svg)}"></div>
+  <h3>${esc(g.tieu_de)}</h3><p>${esc(g.tom_tat)}</p>
+  <div class="tags"><span class="tag d-${esc(g.do_kho)}">${esc(lvlTxt(g.do_kho))}</span><span class="tag">${esc(g.thoi_gian_phut)} phút</span><span class="tag">${esc(g.doi_tuong)}</span></div>
+  <div class="act"><button class="ghost" type="button" data-m="${i}">Xem cách làm từng bước</button></div></article>`).join("");
+$("samples").addEventListener("click",e=>{
+ const b=e.target.closest("button[data-m]");if(!b||busy)return;
+ S.guide=structuredClone(SAMPLES[+b.dataset.m]);S.done={};cacheGuide(S.guide);drawGuide();$("guideSec").scrollIntoView({behavior:"smooth"});
+});
 
 function drawSaved(){
  const l=load("xyt-saved",[]);
@@ -732,7 +765,7 @@ async function ready(){
 function drawKey(){
  const k=ownAI.getKey();
  $("keyBox").hidden=false;$("keyModel").value=ownAI.getModel();
- $("keySum").textContent=k?"Đang dùng khóa API của bạn":shared?"Dùng khóa API riêng (không bắt buộc)":"Nhập khóa API để bắt đầu";
+ $("keySum").textContent=k?"Đang dùng khóa API của bạn":shared?"Dùng khóa API riêng (không bắt buộc)":"Nhập khóa API để dùng AI (có bài mẫu xem ngay bên dưới)";
  $("keyNote").textContent=shared?"Ứng dụng có lượt dùng miễn phí mỗi ngày. Nhập khóa riêng nếu bạn muốn dùng nhiều hơn.":"Ứng dụng dùng AI Claude. Bạn trả tiền trực tiếp cho Anthropic theo lượng dùng.";
  $("keyDel").hidden=!k;
 }
@@ -746,7 +779,7 @@ $("keyDel").addEventListener("click",()=>{ownAI.setKey("",$("keyModel").value,fa
  if(window.claude){try{sample=await window.claude.use?.("sample")}catch(e){}}
  else try{
   ownAI=await import("./ai.js");shared=await ownAI.hasSharedKey();sample=ownAI.connect(shared);drawKey();
-  $("keyKeep").checked=!!localStorage.getItem("xyt-key");$("keyBox").open=!sample;
+  $("keyKeep").checked=!!localStorage.getItem("xyt-key");
  }catch(e){ownAI=null}
  if(!sample&&!ownAI)status("Trang chưa kết nối được với AI. Hãy mở trang qua máy chủ của ứng dụng hoặc trong claude.ai.");
  await ready();

@@ -2,7 +2,14 @@
 
 Ứng dụng web tiếng Việt: chọn một chủ đề, AI gợi ý ý tưởng vẽ hoặc làm đồ thủ công, rồi viết hướng dẫn chi tiết từng bước kèm ảnh minh họa.
 
+*Vietnamese web app that uses Claude to suggest drawing and craft ideas for a theme, age and skill level, then writes illustrated step-by-step instructions. Sample projects work without an API key. MIT licensed.*
+
+![Trang chính với form chọn chủ đề và ba bài mẫu](docs/screenshot.png)
+
 ## Tính năng
+
+- Có 3 bài mẫu soạn sẵn, xem ngay mà không cần khóa API.
+- In hướng dẫn ra giấy.
 
 - Chọn chủ đề có sẵn (Tết, Trung thu, quà tặng...) hoặc tự gõ, chọn Vẽ hay Thủ công.
 - Lọc theo độ tuổi, trình độ, độ khó, thời gian và nguyên liệu sẵn có.
@@ -53,7 +60,9 @@ Chạy được trên mọi nơi nhận ứng dụng Node.js: lệnh build là `
 
 Nếu chỉ dùng cách mỗi người tự nhập khóa, sau khi build có thể đăng riêng thư mục `public/` lên bất kỳ dịch vụ web tĩnh nào.
 
-`public/index.html` vẫn dùng được làm artifact trong claude.ai như trước: https://claude.ai/artifact/BjvAADMB2KcemM4FYy54zU (hiện chỉ chủ sở hữu mở được).
+**GitHub Pages:** vào Settings > Pages, chọn nguồn là **GitHub Actions**, rồi chạy workflow `pages`. Từ đó mỗi lần cập nhật nhánh `main` trang sẽ tự đăng lại.
+
+`public/index.html` vẫn dùng riêng được làm artifact trong claude.ai. Khi đăng thành artifact mới, đổi hằng số `ART` sang link của artifact đó.
 
 Ý tưởng và hướng dẫn đã lưu nằm trong `localStorage` của trình duyệt, nên không chuyển sang máy hay trình duyệt khác.
 
@@ -62,8 +71,19 @@ Nếu chỉ dùng cách mỗi người tự nhập khóa, sau khi build có th�
 | Đường dẫn | Nội dung |
 |---|---|
 | `public/index.html` | Giao diện và toàn bộ câu lệnh gửi cho AI |
+| `public/samples.js` | Bài mẫu soạn sẵn |
 | `src/claude.js` | Phần gọi Claude dùng chung |
 | `src/browser.js` | Gọi AI từ trình duyệt; build thành `public/ai.js` |
 | `src/server.js` | Máy chủ và giới hạn lượt dùng |
 | `test/` | Kiểm tra máy chủ với AI giả |
 | `skills/tim-y-tuong-ve-thu-cong/SKILL.md` | Skill cho Claude: tìm và tổng hợp nguồn ý tưởng |
+
+## Riêng tư
+
+- Nội dung bạn nhập được gửi tới Anthropic để AI trả lời. Đừng nhập tên thật hay thông tin riêng của trẻ.
+- Trang tải phông chữ từ Google Fonts.
+- App không có tài khoản, không có cơ sở dữ liệu và không theo dõi người dùng.
+
+## Đóng góp
+
+Thêm một bài mẫu là cách dễ nhất để bắt đầu: xem [CONTRIBUTING.md](CONTRIBUTING.md). Dự án được làm cùng Claude và phát hành theo [giấy phép MIT](LICENSE).
