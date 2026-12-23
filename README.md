@@ -4,6 +4,8 @@
 
 *Vietnamese web app that uses Claude to suggest drawing and craft ideas for a theme, age and skill level, then writes illustrated step-by-step instructions. Sample projects work without an API key. MIT licensed.*
 
+**[Mở app và xem bài mẫu ngay](https://gsmtn204.github.io/xuong-y-tuong/)** · Phần AI cần khóa API của riêng bạn.
+
 ![Trang chính với form chọn chủ đề và ba bài mẫu](docs/screenshot.png)
 
 ## Tính năng
