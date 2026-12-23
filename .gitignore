@@ -2,3 +2,5 @@
 Thumbs.db
 .env
 *.log
+node_modules/
+public/ai.js

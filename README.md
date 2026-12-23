@@ -14,12 +14,46 @@
 
 ## Cách chạy
 
-**Phần AI chỉ hoạt động khi trang được mở trong claude.ai**, vì trang gọi AI qua `window.claude`. Không cần khóa API.
+Cần Node.js 22 trở lên.
 
-- Bản đang chạy: https://claude.ai/artifact/BjvAADMB2KcemM4FYy54zU (hiện chỉ chủ sở hữu mở được).
-- Mở `index.html` trực tiếp trên máy hoặc qua GitHub Pages: xem được giao diện, nhưng không tạo được ý tưởng hay hướng dẫn.
+```bash
+npm ci
+npm run build
+npm start        # mở http://localhost:3000
+npm test         # chạy thử với AI giả, không tốn tiền
+```
 
-Muốn chạy độc lập ngoài claude.ai thì cần thêm một máy chủ nhỏ giữ khóa API và thay các lệnh gọi `sample(...)` trong `index.html`. Không đặt khóa API trong `index.html`.
+## Ai trả tiền AI?
+
+App gọi Claude qua API của Anthropic, tính tiền theo lượng dùng. Có hai cách, chọn bằng một biến môi trường:
+
+| Cách | Thiết lập | Người dùng cần làm gì |
+|---|---|---|
+| Mỗi người tự nhập khóa | Không đặt `ANTHROPIC_API_KEY` | Nhập khóa API của mình ở đầu trang. Khóa đi thẳng từ trình duyệt tới Anthropic, không qua máy chủ của app. |
+| Chủ app trả chung | Đặt `ANTHROPIC_API_KEY` trên máy chủ | Không cần gì. Ai muốn dùng nhiều hơn vẫn có thể nhập khóa riêng. |
+
+### Biến môi trường
+
+| Biến | Mặc định | Ý nghĩa |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | trống | Khóa chung. Chỉ đặt trong phần cài đặt của máy chủ, không ghi vào code. |
+| `MODEL` | `claude-opus-5-6` | Model dùng với khóa chung. Rẻ hơn: `claude-sonnet-5-6`, `claude-haiku-5-5`. |
+| `DAILY_LIMIT_PER_IP` | `40` | Số lần gọi AI mỗi ngày cho một địa chỉ mạng (chỉ tính khóa chung). |
+| `DAILY_LIMIT_TOTAL` | `300` | Tổng số lần gọi AI mỗi ngày của cả app (chỉ tính khóa chung). |
+| `TRUST_PROXY` | trống | Đặt `1` khi app chạy sau đúng một lớp proxy của nhà cung cấp, để đếm lượt theo người dùng thật. |
+| `PORT` | `3000` | Cổng của máy chủ. |
+
+Một lượt gợi ý 6 ý tưởng dùng 7 lần gọi AI (1 lần nghĩ ý tưởng, 6 lần vẽ ảnh); mở một hướng dẫn dùng thêm 2 lần.
+
+**Trước khi mở cho cộng đồng bằng khóa chung**, đặt thêm hạn mức chi tiêu trong Claude Console. Bộ đếm lượt của app nằm trong bộ nhớ nên về 0 khi máy chủ khởi động lại, và người dùng có thể gửi câu hỏi khác với câu app soạn sẵn.
+
+## Đưa lên mạng
+
+Chạy được trên mọi nơi nhận ứng dụng Node.js: lệnh build là `npm ci && npm run build`, lệnh chạy là `npm start`. Nơi đó phải cho một yêu cầu kéo dài vài phút.
+
+Nếu chỉ dùng cách mỗi người tự nhập khóa, sau khi build có thể đăng riêng thư mục `public/` lên bất kỳ dịch vụ web tĩnh nào.
+
+`public/index.html` vẫn dùng được làm artifact trong claude.ai như trước: https://claude.ai/artifact/BjvAADMB2KcemM4FYy54zU (hiện chỉ chủ sở hữu mở được).
 
 Ý tưởng và hướng dẫn đã lưu nằm trong `localStorage` của trình duyệt, nên không chuyển sang máy hay trình duyệt khác.
 
@@ -27,7 +61,9 @@ Muốn chạy độc lập ngoài claude.ai thì cần thêm một máy chủ nh
 
 | Đường dẫn | Nội dung |
 |---|---|
-| `index.html` | Toàn bộ ứng dụng (HTML, CSS, JavaScript), không cần cài đặt hay build |
-| `skills/tim-y-tuong-ve-thu-cong/SKILL.md` | Skill cho Claude: tìm và tổng hợp nguồn ý tưởng vẽ, thủ công |
-
-Khi đăng `index.html` thành một artifact mới, đổi hằng số `ART` trong file sang link của artifact đó để nút mở tab mới trỏ đúng chỗ.
+| `public/index.html` | Giao diện và toàn bộ câu lệnh gửi cho AI |
+| `src/claude.js` | Phần gọi Claude dùng chung |
+| `src/browser.js` | Gọi AI từ trình duyệt; build thành `public/ai.js` |
+| `src/server.js` | Máy chủ và giới hạn lượt dùng |
+| `test/` | Kiểm tra máy chủ với AI giả |
+| `skills/tim-y-tuong-ve-thu-cong/SKILL.md` | Skill cho Claude: tìm và tổng hợp nguồn ý tưởng |

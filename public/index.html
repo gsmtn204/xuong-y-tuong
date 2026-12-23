@@ -136,6 +136,18 @@ a{color:var(--teal)}
 </header>
 
 <div class="wrap">
+ <details class="panel" id="keyBox" hidden style="margin:0 0 20px">
+  <summary id="keySum" style="cursor:pointer;font-weight:600"></summary>
+  <form id="keyForm" style="margin-top:12px">
+   <p style="margin:0 0 12px"><span id="keyNote"></span> Khóa chỉ được gửi thẳng từ trình duyệt này tới Anthropic, không qua máy chủ của ứng dụng. <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">Tạo khóa API</a></p>
+   <div class="row opts">
+    <label><span class="lab">Khóa API</span><input id="keyIn" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…"></label>
+    <label><span class="lab">Model</span><select id="keyModel"><option value="claude-opus-5-6">Opus: đẹp nhất, giá cao nhất</option><option value="claude-sonnet-5-6">Sonnet: giá bằng nửa Opus</option><option value="claude-haiku-5-5">Haiku: rẻ nhất, ảnh đơn giản hơn</option></select></label>
+   </div>
+   <label class="check" style="margin-bottom:12px"><input type="checkbox" id="keyKeep"> Nhớ khóa trên trình duyệt này (đừng chọn nếu dùng máy chung)</label>
+   <button class="ghost" type="submit">Lưu</button> <button class="ghost" type="button" id="keyDel" hidden>Xóa khóa</button>
+  </form>
+ </details>
  <form class="panel" id="f" autocomplete="off">
   <div class="row">
    <span class="lab" id="lt">1. Chủ đề</span>
@@ -213,7 +225,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const lvlName={de:"Dễ",trung_binh:"Trung bình",kho:"Khó"};
 const lvlTxt=v=>lvlName[v]||v||"";
 let S={topic:"Tết",kind:"ve",age:"Mọi độ tuổi",ideas:[],guide:null,done:{}};
-let sample=null,busy=false,webOK=false;
+let sample=null,busy=false,webOK=false,ownAI=null,shared=false;
 
 function load(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}}
 function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
@@ -243,6 +255,10 @@ function drawAges(){$("ages").innerHTML=AGES.map(a=>`<button type="button" class
 function topicNow(){return $("topicOwn").value.trim()||S.topic}
 function kindName(){return S.kind==="ve"?"vẽ":"thủ công"}
 function status(html){$("st").innerHTML=html}
+function noAI(){
+ if(ownAI){$("keyBox").open=true;$("keyBox").scrollIntoView({behavior:"smooth"});status('<span class="err">Hãy nhập khóa API ở khung phía trên để AI hoạt động.</span>')}
+ else status('<span class="err">Trang chưa kết nối được với AI. Hãy tải lại trang, hoặc mở trong claude.ai và cho phép trang hỏi Claude.</span>');
+}
 
 $("topics").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;S.topic=b.textContent;$("topicOwn").value="";drawTopics()});
 $("topicOwn").addEventListener("input",drawTopics);
@@ -267,7 +283,7 @@ async function ask(prompt,web){
 
 async function getIdeas(){
  if(busy)return;
- if(!sample){status('<span class="err">Trang chưa kết nối được với AI. Hãy mở trang trong claude.ai và cho phép trang hỏi Claude.</span>');return}
+ if(!sample){noAI();return}
  busy=true;$("goBtn").disabled=true;
  status('<span class="spin"></span>Đang nghĩ ý tưởng về “'+esc(topicNow())+'”…');
  const web=$("web").checked;
@@ -309,6 +325,9 @@ function prevTxt(t){
 }
 function errMsg(e){
  if(e&&e.code==="rate_limited")return "AI đang bận, hãy thử lại sau ít phút.";
+ if(e&&e.code==="quota")return "Đã hết lượt: "+e.message+". Mai bạn quay lại, hoặc nhập khóa API riêng ở đầu trang.";
+ if(e&&e.code==="bad_key")return "Khóa API không đúng hoặc đã bị khóa. Hãy kiểm tra lại ở đầu trang.";
+ if(e&&e.code==="no_credit")return "Tài khoản API của bạn đã hết tiền. Hãy nạp thêm trong Claude Console.";
  if(e&&e.code==="not_granted")return "Bạn chưa cho phép trang hỏi Claude.";
  return "Có lỗi: "+((e&&e.message)||"không rõ")+". Hãy thử lại.";
 }
@@ -437,7 +456,7 @@ async function reviseGuide(btn){
  const g=S.guide,wish=($("rev")?.value||"").trim();
  if(busy||!sample||!g||!wish)return;
  busy=true;btn.disabled=true;btn.innerHTML='<span class="spin"></span>Đang chỉnh…';
- const {_svg,_id,_topic,_kind,...cur}=g;
+ const {_svg,_stepSvg,_id,_iid,_topic,_kind,_age,...cur}=g;
  const p=`Bạn là người hướng dẫn mỹ thuật và thủ công cho người Việt. Dưới đây là một hướng dẫn đang có (JSON). Hãy CHỈNH LẠI theo yêu cầu của người dùng, giữ những phần không bị yêu cầu đổi, và trả về hướng dẫn hoàn chỉnh mới cùng định dạng JSON.
 Yêu cầu chỉnh: ${wish}
 ${ctx(_topic)}
@@ -639,7 +658,7 @@ const syncDirect=()=>{$("directBtn").hidden=!$("desc").value.trim()};
 $("desc").addEventListener("input",syncDirect);
 $("directBtn").addEventListener("click",async()=>{
  const d=$("desc").value.trim();if(!d||busy)return;
- if(!sample){status('<span class="err">Trang chưa kết nối được với AI. Hãy mở trang trong claude.ai và cho phép trang hỏi Claude.</span>');return}
+ if(!sample){noAI();return}
  const x={tieu_de:d.length>70?d.slice(0,70)+"…":d,mo_ta_ngan:d,chat_lieu:[],diem_khac_biet:"theo đúng mô tả riêng của người dùng",_topic:topicNow(),_kind:S.kind,_age:S.age};
  status("");
  await getGuide(x,$("directBtn"));
@@ -654,7 +673,7 @@ function start(d){
  drawTopics();drawKinds();drawAges();setTimeout(syncDirect,0);S.ideas.forEach(x=>{if(x._pic==="wait")x._pic=""});drawIdeas();drawGuide();drawSaved();
  if(sample&&S.ideas.some(x=>!x._svg))genPics();
 }
-const ART="https://claude.ai/artifact/BjvAADMB2KcemM4FYy54zU";
+const ART=window.claude?"https://claude.ai/artifact/BjvAADMB2KcemM4FYy54zU":location.href.split("#")[0];
 let LB={list:[],i:0};
 function lbShow(){const it=LB.list[LB.i];$("lbImg").src=it.src;$("lbImg").alt=it.cap;$("lbCap").textContent=it.cap;const many=LB.list.length>1;$("lbP").hidden=$("lbN").hidden=!many;$("lbP").disabled=LB.i===0;$("lbN").disabled=LB.i===LB.list.length-1}
 document.addEventListener("click",e=>{
@@ -701,14 +720,36 @@ const FIELDS=["topicOwn","who","lvl","time","have","desc","web"];
 hot?.snapshot?.(()=>({...S,f:Object.fromEntries(FIELDS.map(i=>[i,$(i).type==="checkbox"?$(i).checked:$(i).value]))}));
 hot?.ready?hot.ready(d=>{start(d);route()}):(start(hot?.data??{}),route());
 
-(async()=>{
- try{sample=await window.claude?.use?.("sample")}catch(e){sample=null}
- if(!sample){status('Trang cần mở trong claude.ai để AI hoạt động.');return}
- try{const lim=await sample.limits();webOK=!!(lim&&lim.webSearch)}catch(e){}
+async function ready(){
+ webOK=false;
+ if(sample)try{const lim=await sample.limits();webOK=!!(lim&&lim.webSearch)}catch(e){}
  $("webWrap").hidden=!webOK;
+ if(!sample)return;
  if(S.ideas.some(x=>!x._svg))genPics();
  if(S.guide&&!S.guide._stepSvg)stepPics();
  runPending();
+}
+function drawKey(){
+ const k=ownAI.getKey();
+ $("keyBox").hidden=false;$("keyModel").value=ownAI.getModel();
+ $("keySum").textContent=k?"Đang dùng khóa API của bạn":shared?"Dùng khóa API riêng (không bắt buộc)":"Nhập khóa API để bắt đầu";
+ $("keyNote").textContent=shared?"Ứng dụng có lượt dùng miễn phí mỗi ngày. Nhập khóa riêng nếu bạn muốn dùng nhiều hơn.":"Ứng dụng dùng AI Claude. Bạn trả tiền trực tiếp cho Anthropic theo lượng dùng.";
+ $("keyDel").hidden=!k;
+}
+$("keyForm").addEventListener("submit",e=>{
+ e.preventDefault();const k=$("keyIn").value.trim()||ownAI.getKey();if(!k)return;
+ ownAI.setKey(k,$("keyModel").value,$("keyKeep").checked);$("keyIn").value="";
+ sample=ownAI.connect(shared);drawKey();$("keyBox").open=false;status("");ready();
+});
+$("keyDel").addEventListener("click",()=>{ownAI.setKey("",$("keyModel").value,false);sample=ownAI.connect(shared);drawKey();ready()});
+(async()=>{
+ if(window.claude){try{sample=await window.claude.use?.("sample")}catch(e){}}
+ else try{
+  ownAI=await import("./ai.js");shared=await ownAI.hasSharedKey();sample=ownAI.connect(shared);drawKey();
+  $("keyKeep").checked=!!localStorage.getItem("xyt-key");$("keyBox").open=!sample;
+ }catch(e){ownAI=null}
+ if(!sample&&!ownAI)status("Trang chưa kết nối được với AI. Hãy mở trang qua máy chủ của ứng dụng hoặc trong claude.ai.");
+ await ready();
 })();
 }
 </script>
