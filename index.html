@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Xưởng ý tưởng vẽ và thủ công</title>
+<meta name="claude:search" content="Ứng dụng tiếng Việt gợi ý ý tưởng vẽ và làm đồ thủ công bằng AI. Người dùng chọn chủ đề như Tết, Trung thu, quà tặng hay đồ cho trẻ em, chọn vẽ hoặc thủ công, rồi nhận danh sách ý tưởng và hướng dẫn chi tiết từng bước với nguyên liệu, dụng cụ, thời gian và độ khó. Giao diện sáng, nhiều màu như giấy thủ công, có danh sách ý tưởng đã lưu.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Be+Vietnam+Pro:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#141210);--ink:light-dark(#1b1712,#f4efe6);--mute:light-dark(#5e564b,#b9b0a2);
+--sun:light-dark(#ffc21a,#e0a800);--sunink:#1b1712;--red:light-dark(#d7263d,#ff5a6e);--teal:light-dark(#0b7a75,#3cc5bd);
+--card:light-dark(#fff,#1f1c18);--line:light-dark(#e7e0d4,#3a342c);--soft:light-dark(#fff6da,#2a2418)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Baloo 2","Be Vietnam Pro",sans-serif;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,5vw,50px);font-weight:800}
+h2{font-size:clamp(24px,3.4vw,34px);font-weight:800}
+h3{font-size:21px;font-weight:700}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,3vw,32px)}
+header{background:var(--sun);color:var(--sunink)}
+header .wrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;align-items:center;padding-block:28px 0}
+header p{font-size:17px;max-width:34em;margin:10px 0 0}
+header svg{width:100%;height:auto;display:block;max-height:240px}
+@media(max-width:720px){header .wrap{grid-template-columns:1fr}header svg{max-height:150px}}
+.panel{background:var(--card);border:2px solid var(--ink);border-radius:18px;padding:clamp(16px,3vw,28px);margin:-6px 0 0;position:relative;box-shadow:6px 6px 0 var(--ink)}
+.row{margin-bottom:20px}
+.lab{font-weight:600;margin-bottom:8px;display:block}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:inherit;font-weight:500;min-height:44px;padding:8px 16px;border-radius:999px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.kind{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:560px}
+.kind button{font:inherit;text-align:left;padding:14px 16px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;min-height:64px}
+.kind button b{display:block;font-family:"Baloo 2",sans-serif;font-size:22px;line-height:1.1}
+.kind button span{font-size:14px;color:var(--mute)}
+.kind button[aria-pressed=true]{border-color:var(--red);background:color-mix(in srgb,var(--red) 10%,var(--bg))}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+input,select{font:inherit;font-size:16px;width:100%;min-height:44px;padding:8px 12px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.go{font:inherit;font-weight:700;font-size:18px;min-height:52px;padding:10px 28px;border-radius:14px;border:2px solid var(--ink);background:var(--red);color:#fff;cursor:pointer;box-shadow:4px 4px 0 var(--ink)}
+.go:disabled{opacity:.55;cursor:progress}
+.ghost{font:inherit;font-weight:600;min-height:44px;padding:8px 16px;border-radius:12px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+.check{display:flex;gap:8px;align-items:center;font-size:15px;color:var(--mute)}
+.check input{width:20px;min-height:20px}
+.status{margin-top:12px;color:var(--mute);min-height:1.5em}
+.err{color:var(--red);font-weight:600}
+section{padding-block:36px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;margin-top:18px}
+.idea{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.idea p{margin:0;color:var(--mute)}
+.pic{aspect-ratio:4/3;border-radius:12px;background:var(--soft);display:grid;place-items:center;overflow:hidden;margin:-4px -4px 4px;color:var(--mute);font-size:14px;text-align:center;padding:0}
+.pic img{width:100%;height:100%;object-fit:contain;display:block;background:#fff}
+.pic button{font:inherit;font-size:14px;min-height:40px;padding:6px 14px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.real{font-size:14px}
+details.chg summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--teal);min-height:32px;display:flex;align-items:center}
+details.chg div{display:flex;gap:8px;margin-top:6px}
+details.chg input{font-size:16px;min-height:40px}
+.revise{background:var(--soft);border-radius:14px;padding:14px;margin-top:20px}
+.revise div{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.revise input{flex:1 1 260px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:24px;align-items:start}
+@media(max-width:720px){.hero{grid-template-columns:1fr}}
+.tags{display:flex;flex-wrap:wrap;gap:6px;font-size:13px}
+.tag{padding:3px 10px;border-radius:999px;background:var(--soft)}
+.tag.d-de{background:color-mix(in srgb,var(--teal) 18%,var(--bg))}
+.tag.d-kho{background:color-mix(in srgb,var(--red) 18%,var(--bg))}
+.idea .act{margin-top:auto;display:flex;gap:8px;flex-wrap:wrap}
+.guide{background:var(--card);border:2px solid var(--ink);border-radius:18px;padding:clamp(16px,3vw,32px)}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:18px 0}
+.fact{background:var(--soft);border-radius:12px;padding:12px}
+.fact small{display:block;color:var(--mute);font-size:13px}
+.fact b{font-family:"Baloo 2",sans-serif;font-size:22px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px;margin-bottom:24px}
+.cols ul{margin:8px 0 0;padding-left:20px}
+.cols li{margin-bottom:4px}
+ol.steps{list-style:none;padding:0;margin:12px 0 0;counter-reset:s}
+ol.steps li{counter-increment:s;display:grid;grid-template-columns:48px minmax(0,1fr) minmax(0,300px);gap:14px;padding:16px 0;border-top:2px dashed var(--line)}
+.spic{aspect-ratio:4/3;border-radius:12px;background:#fff;border:2px solid var(--line);overflow:hidden;display:grid;place-items:center;color:#5e564b;font-size:14px;text-align:center;padding:0}
+.spic img{width:100%;height:100%;object-fit:contain;display:block}
+.spic figcaption{display:none}
+.legend{font-size:13px;color:var(--mute);margin-top:4px}
+@media(max-width:760px){ol.steps li{grid-template-columns:48px minmax(0,1fr)}ol.steps li .spicw{grid-column:2}}
+.pic img,.spic img{cursor:zoom-in}
+a.go{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;text-align:center}
+#lb{position:fixed;inset:0;z-index:50;background:rgba(15,12,10,.88);display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:10px;padding:14px}
+#lb .top{display:flex;justify-content:space-between;align-items:center;gap:12px;color:#fff}
+#lb .top b{font-weight:600}
+#lb img{width:100%;height:100%;object-fit:contain;background:#fff;border-radius:12px}
+#lb .nav{display:flex;justify-content:center;gap:12px}
+#lb button,#lb a{font:inherit;font-weight:600;min-height:44px;padding:8px 18px;border-radius:12px;border:2px solid #fff;background:transparent;color:#fff;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+body.solo #f,body.solo #ideasSec,body.solo #savedSec{display:none!important}
+#soloBar{display:none}body.solo #soloBar{display:block}
+ol.steps li::before{content:counter(s);width:44px;height:44px;border-radius:50%;background:var(--sun);color:var(--sunink);font:800 22px/44px "Baloo 2",sans-serif;text-align:center}
+ol.steps li.done::before{content:"✓";background:var(--teal);color:#fff}
+ol.steps li.done .txt{opacity:.6}
+.steps h3{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.steps h3 small{font:500 14px "Be Vietnam Pro",sans-serif;color:var(--mute)}
+.steps p{margin:6px 0}
+.tip{background:color-mix(in srgb,var(--teal) 12%,var(--bg));border-radius:10px;padding:8px 12px;font-size:15px}
+.steps label{display:inline-flex;gap:8px;align-items:center;font-size:14px;color:var(--mute);cursor:pointer;min-height:36px}
+.steps label input{width:18px;min-height:18px}
+.bar{height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--teal);width:0;transition:width .3s}
+.note{border-left:4px solid var(--red);padding:6px 14px;margin:16px 0}
+.saved{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+footer{background:var(--ink);color:var(--bg);padding:24px 0;font-size:14px}
+a{color:var(--teal)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin{display:inline-block;width:16px;height:16px;border:3px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite;vertical-align:-3px;margin-right:6px}
+</style>
+</head>
+<body>
+<header>
+ <div class="wrap">
+  <div>
+   <h1>Xưởng ý tưởng vẽ và thủ công</h1>
+   <p>Chọn một chủ đề, chọn vẽ hay làm thủ công. AI sẽ gợi ý vài ý tưởng hợp dịp, rồi viết cách làm chi tiết từng bước để bạn làm ra sản phẩm hoàn chỉnh.</p>
+  </div>
+  <svg viewBox="0 0 420 240" role="img" aria-label="Đèn lồng giấy, ngôi sao giấy, cây cọ và kéo">
+   <line x1="90" y1="0" x2="90" y2="40" stroke="#1b1712" stroke-width="3"/>
+   <rect x="70" y="38" width="40" height="12" rx="3" fill="#1b1712"/>
+   <ellipse cx="90" cy="110" rx="58" ry="62" fill="#d7263d" stroke="#1b1712" stroke-width="3"/>
+   <path d="M90 48 Q55 110 90 172 M90 48 Q125 110 90 172 M90 48 Q30 110 90 172 M90 48 Q150 110 90 172" fill="none" stroke="#1b1712" stroke-width="2"/>
+   <rect x="72" y="170" width="36" height="12" rx="3" fill="#1b1712"/>
+   <path d="M80 182v40M90 182v48M100 182v40" stroke="#d7263d" stroke-width="4"/>
+   <path d="M230 40l18 38 42 5-31 29 8 42-37-21-37 21 8-42-31-29 42-5z" fill="#ffffff" stroke="#1b1712" stroke-width="3"/>
+   <path d="M230 40v101M193 83l37 22 37-22" fill="none" stroke="#1b1712" stroke-width="2"/>
+   <g transform="rotate(-35 350 140)"><rect x="342" y="40" width="16" height="130" rx="4" fill="#0b7a75" stroke="#1b1712" stroke-width="3"/><rect x="342" y="160" width="16" height="22" fill="#c9c9c9" stroke="#1b1712" stroke-width="3"/><path d="M342 182q8 40 8 50q0-10 8-50z" fill="#d7263d" stroke="#1b1712" stroke-width="3"/></g>
+   <g transform="translate(170 175)"><circle cx="0" cy="40" r="14" fill="none" stroke="#1b1712" stroke-width="4"/><circle cx="40" cy="40" r="14" fill="none" stroke="#1b1712" stroke-width="4"/><path d="M8 28L60-20M32 28L-20-20" stroke="#1b1712" stroke-width="5" stroke-linecap="round"/></g>
+   <rect x="0" y="232" width="420" height="8" fill="#1b1712"/>
+  </svg>
+ </div>
+</header>
+
+<div class="wrap">
+ <form class="panel" id="f" autocomplete="off">
+  <div class="row">
+   <span class="lab" id="lt">1. Chủ đề</span>
+   <div class="chips" id="topics" role="group" aria-labelledby="lt"></div>
+   <div style="margin-top:10px;max-width:420px"><input id="topicOwn" placeholder="Hoặc tự gõ chủ đề, ví dụ: quà cho cô giáo" aria-label="Chủ đề tự gõ"></div>
+  </div>
+  <div class="row">
+   <span class="lab" id="lk">2. Kiểu hướng dẫn</span>
+   <div class="kind" id="kinds" role="group" aria-labelledby="lk">
+    <button type="button" data-k="ve" aria-pressed="true"><b>Vẽ</b><span>Chì, màu nước, sáp, màu acrylic…</span></button>
+    <button type="button" data-k="thu_cong" aria-pressed="false"><b>Thủ công</b><span>Giấy, vải, len, đất sét, tái chế…</span></button>
+   </div>
+  </div>
+  <div class="row">
+   <span class="lab" id="la">3. Độ tuổi người làm</span>
+   <div class="chips" id="ages" role="group" aria-labelledby="la"></div>
+  </div>
+  <div class="row opts">
+   <label><span class="lab">Trình độ</span>
+    <select id="who"><option>Mới bắt đầu</option><option>Đã biết cơ bản</option><option>Có kinh nghiệm</option></select></label>
+   <label><span class="lab">Độ khó</span>
+    <select id="lvl"><option value="">Bất kỳ</option><option>Dễ</option><option>Trung bình</option><option>Khó</option></select></label>
+   <label><span class="lab">Thời gian</span>
+    <select id="time"><option value="">Bất kỳ</option><option>Dưới 30 phút</option><option>30 đến 60 phút</option><option>1 đến 3 giờ</option><option>Làm trong vài ngày</option></select></label>
+   <label><span class="lab">Nguyên liệu sẵn có (không bắt buộc)</span>
+    <input id="have" placeholder="ví dụ: giấy màu, chai nhựa"></label>
+  </div>
+  <div class="row">
+   <label for="desc" class="lab">4. Mô tả ý tưởng bạn muốn tạo (không bắt buộc)</label>
+   <textarea id="desc" rows="3" placeholder="ví dụ: tranh chú bộ đội đứng gác dưới trăng, tông xanh đậm, có cành hoa mai ở góc" style="font:inherit;font-size:16px;width:100%;padding:10px 12px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical"></textarea>
+   <div style="font-size:14px;color:var(--mute);margin-top:4px">Có mô tả thì AI sẽ bám theo đó khi gợi ý. Bấm "Làm hướng dẫn ngay" để AI viết luôn cách làm cho đúng ý tưởng của bạn.</div>
+  </div>
+  <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center">
+   <button class="go" id="goBtn" type="submit">Gợi ý ý tưởng</button>
+   <button class="ghost" id="directBtn" type="button" hidden style="min-height:52px">Làm hướng dẫn ngay</button>
+   <label class="check" id="webWrap" hidden><input type="checkbox" id="web"> Tìm thêm nguồn tham khảo trên web (chậm hơn)</label>
+  </div>
+  <div class="status" id="st" aria-live="polite"></div>
+ </form>
+</div>
+
+<div class="wrap" id="soloBar" style="padding-top:20px"><button class="ghost" id="homeBtn" type="button">Về trang chính</button></div>
+<section id="ideasSec" hidden>
+ <div class="wrap">
+  <h2 id="ideasTitle">Ý tưởng cho bạn</h2>
+  <div class="grid" id="ideas"></div>
+  <div style="margin-top:20px;display:flex;gap:12px;flex-wrap:wrap;align-items:center"><button class="ghost" id="moreBtn" type="button">Tải thêm 3 ý tưởng</button><span class="status" id="moreSt" aria-live="polite" style="margin:0"></span></div>
+ </div>
+</section>
+
+<section id="guideSec" hidden>
+ <div class="wrap"><div class="guide" id="guide"></div></div>
+</section>
+
+<section id="savedSec" hidden>
+ <div class="wrap">
+  <h2>Hướng dẫn đã lưu</h2>
+  <p style="color:var(--mute);margin:6px 0 0">Lưu trên trình duyệt này.</p>
+  <div class="saved" id="saved"></div>
+ </div>
+</section>
+
+<div id="lb" hidden role="dialog" aria-modal="true" aria-label="Xem ảnh lớn">
+ <div class="top"><b id="lbCap"></b><span style="display:flex;gap:8px"><a id="lbOpen" target="_blank" rel="noopener" hidden>Mở tab mới</a><button id="lbX" type="button">Đóng</button></span></div>
+ <img id="lbImg" alt="">
+ <div class="nav"><button id="lbP" type="button">Ảnh trước</button><button id="lbN" type="button">Ảnh sau</button></div>
+</div>
+<footer><div class="wrap">Nội dung do AI tạo ra để tham khảo. Khi làm cùng trẻ em, người lớn nên giữ kéo, dao rọc giấy, súng keo nóng và giám sát.</div></footer>
+
+<script>
+{
+const TOPICS=["Tết","Trung thu","Quà tặng","Đồ cho trẻ em","Giáng sinh","20/11 tặng thầy cô","8/3 và 20/10","Sinh nhật","Trang trí nhà","Đồ tái chế","Thiên nhiên, cây lá","Con vật dễ thương"];
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const lvlName={de:"Dễ",trung_binh:"Trung bình",kho:"Khó"};
+const lvlTxt=v=>lvlName[v]||v||"";
+let S={topic:"Tết",kind:"ve",age:"Mọi độ tuổi",ideas:[],guide:null,done:{}};
+let sample=null,busy=false,webOK=false;
+
+function load(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+
+function drawTopics(){
+ $("topics").innerHTML=TOPICS.map(t=>`<button type="button" class="chip" aria-pressed="${t===S.topic&&!$("topicOwn").value}">${esc(t)}</button>`).join("");
+}
+function drawKinds(){for(const b of $("kinds").children)b.setAttribute("aria-pressed",b.dataset.k===S.kind)}
+const AGES=["Mọi độ tuổi","3–5 tuổi","6–8 tuổi","9–12 tuổi","13–17 tuổi","Người lớn","Người cao tuổi"];
+const AGES_HINT={
+"3–5 tuổi":"mầm non: hình to, ít chi tiết, nét đơn giản, dùng sáp màu, màu ngón tay, dán giấy xé; tránh kéo nhọn, keo nóng, chi tiết nhỏ dễ nuốt; mỗi bước rất ngắn, có người lớn giúp",
+"6–8 tuổi":"tiểu học nhỏ: hình khối cơ bản, tô màu, cắt dán đơn giản bằng kéo an toàn, keo sữa; 15–40 phút; người lớn giúp phần khó",
+"9–12 tuổi":"tiểu học lớn: thêm bố cục, phối màu, sáng tối đơn giản, cắt gấp chi tiết hơn; có thể tự làm phần lớn",
+"13–17 tuổi":"thiếu niên gần người lớn: KHÔNG dùng hình kiểu trẻ con (chibi, đầu to, mắt tròn to, nét ngây ngô). Chủ đề và thẩm mỹ gần người lớn, phong cách trẻ trung hiện đại (minh họa, ký họa, poster, phong cảnh, chân dung). Kỹ thuật: tỉ lệ cơ thể người thật, phối cảnh, khối và sáng tối, màu nước nhiều lớp, quilling, móc len; có thể dùng keo nóng, dao rọc giấy cẩn thận",
+"Người lớn":"kỹ thuật và thẩm mỹ hoàn chỉnh, tinh tế, có thể làm quà tặng, trang trí hoặc bán",
+"Người cao tuổi":"thao tác nhẹ nhàng, chữ hướng dẫn rõ, dụng cụ dễ cầm, tránh chi tiết quá nhỏ và đứng lâu"};
+const AGE_STYLE={
+"3–5 tuổi":"Phong cách tranh thiếu nhi mầm non: hình to, tròn, đơn giản, ít chi tiết, màu tươi, nét viền dày.",
+"6–8 tuổi":"Phong cách minh họa thiếu nhi: hình đơn giản, dễ thương, màu tươi, nét viền rõ, ít chi tiết.",
+"9–12 tuổi":"Phong cách minh họa sách thiếu nhi lớn: hình rõ ràng, có thêm chi tiết, sáng tối đơn giản 2 tông, màu hài hòa.",
+"13–17 tuổi":"Phong cách gần người lớn, KHÔNG trẻ con: người có tỉ lệ thật (đầu khoảng 1/7 chiều cao, mắt nhỏ, mặt thon, dáng đứng tự nhiên), không chibi, không mắt tròn to. Có khối và sáng tối 3 tông (sáng, trung gian, tối) hoặc gradient nhẹ, bóng đổ, phối cảnh gần xa; bảng màu hài hòa, có chiều sâu (không chỉ màu cơ bản chói); nét viền mảnh và thay đổi độ dày; bố cục có điểm nhấn như tranh minh họa, poster hiện đại.",
+"Người lớn":"Phong cách minh họa chuyên nghiệp, tinh tế: tỉ lệ thật, khối và ánh sáng rõ (gradient, bóng đổ), bảng màu tinh tế, nhiều chi tiết, bố cục như tranh hoặc ảnh sản phẩm.",
+"Người cao tuổi":"Phong cách minh họa rõ ràng, trang nhã, tỉ lệ thật, màu ấm hài hòa, hình lớn dễ nhìn."};
+const ageStyle=a=>AGE_STYLE[a]||"Phong cách minh họa phẳng, màu tươi, nét viền rõ, đủ chi tiết để nhận ra từng bộ phận.";
+const ageTier=a=>/13|Người lớn/.test(a||"")?"complex":"default";
+function drawAges(){$("ages").innerHTML=AGES.map(a=>`<button type="button" class="chip" aria-pressed="${a===S.age}">${esc(a)}</button>`).join("")}
+function topicNow(){return $("topicOwn").value.trim()||S.topic}
+function kindName(){return S.kind==="ve"?"vẽ":"thủ công"}
+function status(html){$("st").innerHTML=html}
+
+$("topics").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;S.topic=b.textContent;$("topicOwn").value="";drawTopics()});
+$("topicOwn").addEventListener("input",drawTopics);
+$("ages").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;S.age=b.textContent;drawAges()});
+$("kinds").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S.kind=b.dataset.k;drawKinds()});
+
+function ctx(t){
+ return `Chủ đề: ${t||topicNow()}
+Kiểu: ${S.kind==="ve"?"VẼ (tranh, thiệp vẽ tay, minh họa…)":"THỦ CÔNG (đồ handmade làm bằng tay)"}
+Độ tuổi người làm: ${S.age}${AGES_HINT[S.age]?" ("+AGES_HINT[S.age]+")":""}
+Trình độ: ${$("who").value}
+Độ khó mong muốn: ${$("lvl").value||"bất kỳ"}
+Thời gian: ${$("time").value||"bất kỳ"}
+Nguyên liệu sẵn có: ${$("have").value.trim()||"không nêu"}${$("desc").value.trim()?"\nMô tả ý tưởng người dùng muốn tạo (ưu tiên bám sát, các ý tưởng phải là những cách thể hiện khác nhau của mô tả này): "+$("desc").value.trim():""}`;
+}
+
+async function ask(prompt,web){
+ const o={modelTier:"default"};
+ if(web&&webOK)o.webSearch=true;
+ return await sample.json(prompt,o);
+}
+
+async function getIdeas(){
+ if(busy)return;
+ if(!sample){status('<span class="err">Trang chưa kết nối được với AI. Hãy mở trang trong claude.ai và cho phép trang hỏi Claude.</span>');return}
+ busy=true;$("goBtn").disabled=true;
+ status('<span class="spin"></span>Đang nghĩ ý tưởng về “'+esc(topicNow())+'”…');
+ const web=$("web").checked;
+ const p=ideaPrompt(6,topicNow(),web,"");
+ try{
+  const r=await ask(p,web);
+  const list=(r&&r.y_tuong)||[];
+  if(!list.length)throw {message:"AI chưa trả về ý tưởng nào."};
+  S.ideas=list.map(x=>({...x,_topic:topicNow(),_kind:S.kind,_age:S.age}));S.guide=null;remember(S.ideas);$("goBtn").textContent="Gợi ý ý tưởng khác";
+  drawIdeas();$("guideSec").hidden=true;status("");genPics();
+  $("ideasSec").scrollIntoView({behavior:"smooth"});
+ }catch(e){status('<span class="err">'+esc(errMsg(e))+'</span>')}
+ busy=false;$("goBtn").disabled=false;
+}
+
+function ideaPrompt(n,topic,web,extra){
+ return `Bạn là người hướng dẫn mỹ thuật và thủ công cho người Việt. Hãy gợi ý ${n} ý tưởng ${kindName()} khác nhau, cụ thể, làm được tại nhà ở Việt Nam, với nguyên liệu dễ mua (nhà sách, chợ, đồ có sẵn trong nhà).
+${ctx(topic)}
+Yêu cầu:
+- Ý tưởng đa dạng về chất liệu và cách làm, hợp với chủ đề và văn hóa Việt Nam, phù hợp người làm. Viết tiếng Việt có dấu, ngắn gọn.
+- KHÔNG TRÙNG, KHÔNG CHÉP mẫu có sẵn trên mạng: không lấy nguyên một mẫu phổ biến (kiểu "top 10" quen thuộc). Nếu xuất phát từ một kiểu quen thuộc thì phải biến đổi rõ ràng: đổi chất liệu, đổi hình dáng/bố cục, kết hợp hai kỹ thuật, thêm chi tiết riêng mang dấu ấn Việt Nam hoặc thêm công năng mới.
+- Ý tưởng, kỹ thuật, dụng cụ và thời gian phải vừa sức đúng độ tuổi người làm ở trên; ghi độ tuổi vào "doi_tuong".
+- ${n>1?n+" ý tưởng phải khác hẳn nhau":"Ý tưởng phải mới hẳn"} (không cùng sản phẩm đổi màu).
+- Mỗi ý tưởng ghi rõ "diem_khac_biet": khác mẫu phổ biến ở chỗ nào.
+${prevTxt(topic)}
+${extra}
+${web?"Có thể tìm trên web để xem các mẫu đang phổ biến, rồi TRÁNH lặp lại chúng và tạo phiên bản khác biệt; nếu một ý tưởng được gợi cảm hứng từ nguồn nào thì ghi vào nguon_url (chỉ URL thật bạn đã thấy).":""}
+Chỉ trả về JSON đúng dạng:
+{"y_tuong":[{"tieu_de":"","mo_ta_ngan":"1-2 câu","chat_lieu":["",""],"do_kho":"de|trung_binh|kho","thoi_gian_phut":0,"doi_tuong":"","vi_sao_hop":"1 câu","diem_khac_biet":"1 câu","nguon_url":""}]}`;
+}
+function remember(list){
+ const k="xyt-hist",h=load(k,{}),key=S.kind+"|"+S.age+"|"+(list[0]?._topic||topicNow()).toLowerCase();
+ h[key]=[...list.map(x=>x.tieu_de),...(h[key]||[])].filter((t,i,a)=>t&&a.indexOf(t)===i).slice(0,40);
+ save(k,h);
+}
+function prevTxt(t){
+ const p=(load("xyt-hist",{})[S.kind+"|"+S.age+"|"+(t||topicNow()).toLowerCase()]||[]);
+ return p.length?"- Những ý tưởng sau ĐÃ gợi ý cho người này rồi, không lặp lại và không làm biến thể quá giống: "+p.join("; "):"";
+}
+function errMsg(e){
+ if(e&&e.code==="rate_limited")return "AI đang bận, hãy thử lại sau ít phút.";
+ if(e&&e.code==="not_granted")return "Bạn chưa cho phép trang hỏi Claude.";
+ return "Có lỗi: "+((e&&e.message)||"không rõ")+". Hãy thử lại.";
+}
+
+function drawIdeas(){
+ if(!S.ideas.length){$("ideasSec").hidden=true;return}
+ cacheIdeas();
+ $("ideasSec").hidden=false;
+ $("ideasTitle").textContent=`Ý tưởng ${S.ideas[0]._kind==="ve"?"vẽ":"thủ công"}: ${S.ideas[0]._topic}`;
+ $("ideas").innerHTML=S.ideas.map((x,i)=>`<article class="idea">
+  <div class="pic" id="pic-${i}">${picHTML(x,i)}</div>
+  <h3>${esc(x.tieu_de)}</h3>
+  <p>${esc(x.mo_ta_ngan)}</p>
+  <div class="tags"><span class="tag d-${esc(x.do_kho)}">${esc(lvlTxt(x.do_kho))}</span><span class="tag">${esc(x.thoi_gian_phut)} phút</span>${x.doi_tuong?`<span class="tag">${esc(x.doi_tuong)}</span>`:""}</div>
+  <p style="font-size:14px"><b>Cần:</b> ${esc((x.chat_lieu||[]).join(", "))}</p>
+  ${x.diem_khac_biet?`<p class="tip" style="color:var(--ink);font-size:14px"><b>Điểm khác biệt:</b> ${esc(x.diem_khac_biet)}</p>`:""}
+  ${x.vi_sao_hop?`<p style="font-size:14px">${esc(x.vi_sao_hop)}</p>`:""}
+  ${/^https:\/\//.test(x.nguon_url||"")?`<a href="${esc(x.nguon_url)}" target="_blank" rel="noopener" style="font-size:14px">Nguồn tham khảo</a>`:""}
+  <a class="real" href="${realURL(x.tieu_de)}" target="_blank" rel="noopener">Xem ảnh thật trên mạng</a>
+  <details class="chg"><summary>Đổi hoặc chỉnh mẫu này</summary><div><input id="chg-${i}" placeholder="Muốn đổi gì? (có thể để trống)" aria-label="Muốn đổi gì ở mẫu ${esc(x.tieu_de)}"><button class="ghost" type="button" data-c="${i}">Đổi</button></div></details>
+  <div class="act"><a class="go" style="font-size:16px;min-height:44px;padding:8px 18px" data-i="${i}" href="${ART}#i-${esc(x._iid||"")}" target="_blank" rel="noopener">Xem cách làm từng bước</a></div>
+ </article>`).join("");
+}
+
+$("ideas").addEventListener("click",e=>{
+ const c=e.target.closest("button[data-c]");if(c){changeIdea(+c.dataset.c,c);return}
+ const r=e.target.closest("button[data-r]");if(r){const x=S.ideas[+r.dataset.r];x._pic="";genPic(x,+r.dataset.r);return}
+ const b=e.target.closest("a[data-i]");if(!b)return;
+ if(e.ctrlKey||e.metaKey||e.shiftKey||e.button)return;
+ e.preventDefault();const x=S.ideas[+b.dataset.i];
+ const gid=load("xyt-ig",{})[x._iid];const g=gid&&load("xyt-g",{})[gid];
+ if(g){S.guide=g;S.done={};drawGuide();stepPics();$("guideSec").scrollIntoView({behavior:"smooth"})}else getGuide(x,b)});
+$("ideas").addEventListener("auxclick",()=>cacheIdeas());
+$("ideas").addEventListener("contextmenu",()=>cacheIdeas());
+
+function svgURL(svg){return "data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg)}
+function realURL(t){return "https://www.google.com/search?tbm=isch&q="+encodeURIComponent(t+" "+(S.kind==="ve"?"tranh vẽ":"handmade"))}
+function picHTML(x,i){
+ if(x._svg)return `<img alt="Ảnh mẫu: ${esc(x.tieu_de)}" src="${svgURL(x._svg)}">`;
+ if(x._pic==="err")return `<div>Chưa vẽ được ảnh mẫu<br><button type="button" data-r="${i}">Vẽ lại</button></div>`;
+ if(x._pic==="wait")return `<div><span class="spin"></span>Đang vẽ ảnh mẫu…</div>`;
+ return `<div>Ảnh mẫu đang chờ…</div>`;
+}
+function cleanSVG(t){
+ const m=String(t||"").match(/<svg[\s\S]*<\/svg>/i);if(!m)return "";
+ let s=m[0].replace(/<script[\s\S]*?<\/script>/gi,"").replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi,"").replace(/\son\w+\s*=\s*("[^"]*"|'[^']*')/gi,"").replace(/<image\b[^>]*>/gi,"");
+ if(!/xmlns=/.test(s))s=s.replace(/<svg/i,'<svg xmlns="http://www.w3.org/2000/svg"');
+ return s;
+}
+async function genPic(x,i){
+ if(!sample||x._svg)return;
+ x._pic="wait";const el=$("pic-"+i);if(el)el.innerHTML=picHTML(x,i);
+ const p=`Vẽ MỘT hình minh họa SVG làm ẢNH MẪU THÀNH PHẨM cho ý tưởng ${x._kind==="ve"?"vẽ":"thủ công"} sau, để người xem hình dung sản phẩm làm xong trông thế nào.
+Ý tưởng: ${x.tieu_de}
+Mô tả: ${x.mo_ta_ngan}
+Chất liệu: ${(x.chat_lieu||[]).join(", ")}
+Yêu cầu:
+- Chỉ trả về một thẻ <svg> hoàn chỉnh, có xmlns, viewBox="0 0 400 300", không giải thích, không markdown.
+- Thể hiện đúng sản phẩm đã hoàn thiện, đặt chính giữa trên nền sáng đơn giản. ${x._kind==="ve"?"Với tranh/thiệp vẽ: vẽ chính bức tranh hoặc tấm thiệp đó với bố cục, màu sắc như mô tả.":"Với đồ thủ công: thể hiện chất liệu (nếp gấp giấy, đường cắt, sợi len, đường khâu…) và hình khối của sản phẩm."}
+- Tự sáng tác bố cục và tạo hình riêng, không mô phỏng một ảnh, tranh hay sản phẩm có sẵn trên mạng; làm nổi bật điểm khác biệt: ${x.diem_khac_biet||""}
+- Người làm: ${x._age||S.age}. Sản phẩm phải trông đúng trình độ và thẩm mỹ lứa tuổi đó. ${ageStyle(x._age||S.age)}
+- Chữ trên sản phẩm (nếu có) viết tiếng Việt ngắn, font sans-serif.
+- Không dùng <script>, <image>, <foreignObject>, liên kết hay font bên ngoài. Dưới 10000 ký tự.`;
+ try{
+  const r=await sample(p,{modelTier:ageTier(x._age||S.age)});
+  const svg=cleanSVG(r&&r.text);
+  if(!svg)throw 0;
+  x._svg=svg;x._pic="";
+ }catch(e){x._pic="err";if(e&&e.code==="rate_limited")status('<span class="err">AI đang bận nên chưa vẽ đủ ảnh mẫu. Bấm "Vẽ lại" trên thẻ sau ít phút.</span>')}
+ const el2=$("pic-"+i);if(el2&&S.ideas[i]===x){el2.innerHTML=picHTML(x,i);cacheIdeas()}
+ if(S.guide&&S.guide.tieu_de===x.tieu_de&&!S.guide._svg&&x._svg){S.guide._svg=x._svg;drawGuide()}
+}
+function cacheIdeas(){
+ const c=load("xyt-i",{});
+ for(const x of S.ideas){if(!x._iid)x._iid=Math.random().toString(36).slice(2,10);c[x._iid]={...x,_pic:""}}
+ const keep=Object.keys(c).slice(-40),o={};keep.forEach(k=>o[k]=c[k]);save("xyt-i",o);
+}
+function cacheGuide(g,iid){
+ if(!g||!g._id)return;
+ if(iid)g._iid=iid;
+ const c=load("xyt-g",{});const {_picWait,_stepWait,...rest}=g;c[g._id]=rest;
+ const keep=Object.keys(c).slice(-15),o={};keep.forEach(k=>o[k]=c[k]);
+ try{localStorage.setItem("xyt-g",JSON.stringify(o))}catch(e){const k2=keep.slice(-5),o2={};k2.forEach(k=>o2[k]=c[k]);save("xyt-g",o2)}
+ if(g._iid){const m=load("xyt-ig",{});m[g._iid]=g._id;save("xyt-ig",m)}
+}
+async function genPics(){
+ const list=S.ideas,q=list.map((x,i)=>i).filter(i=>!list[i]._svg&&list[i]._pic!=="wait");
+ const worker=async()=>{while(q.length){const i=q.shift();if(S.ideas!==list)return;await genPic(list[i],i)}};
+ await Promise.all([worker(),worker(),worker()]);
+}
+
+async function moreIdeas(){
+ if(busy||!sample||!S.ideas.length)return;
+ busy=true;const b=$("moreBtn");b.disabled=true;$("moreSt").innerHTML='<span class="spin"></span>Đang nghĩ thêm ý tưởng…';
+ const t=S.ideas[0]._topic,web=$("web").checked;
+ const extra="- Đang hiển thị các ý tưởng sau, không lặp lại: "+S.ideas.map(x=>x.tieu_de).join("; ");
+ try{
+  const r=await ask(ideaPrompt(3,t,web,extra),web);
+  const list=((r&&r.y_tuong)||[]).map(x=>({...x,_topic:t,_kind:S.ideas[0]._kind,_age:S.ideas[0]._age||S.age}));
+  if(!list.length)throw {message:"AI chưa trả về ý tưởng nào."};
+  S.ideas.push(...list);remember(S.ideas);drawIdeas();$("moreSt").textContent="";genPics();
+ }catch(e){$("moreSt").innerHTML='<span class="err">'+esc(errMsg(e))+'</span>'}
+ busy=false;b.disabled=false;
+}
+$("moreBtn").addEventListener("click",moreIdeas);
+
+async function changeIdea(i,btn){
+ if(busy||!sample)return;
+ const old=S.ideas[i],wish=($("chg-"+i)?.value||"").trim();
+ busy=true;btn.disabled=true;btn.innerHTML='<span class="spin"></span>';
+ const web=$("web").checked;
+ const extra=wish
+  ?`- Đây là bản CHỈNH của mẫu "${old.tieu_de}" (${old.mo_ta_ngan}). Giữ tinh thần mẫu cũ nhưng thay đổi theo yêu cầu của người dùng: ${wish}. Đặt tên mới nếu sản phẩm đã khác.`
+  :`- Thay thế mẫu "${old.tieu_de}" bằng một ý tưởng KHÁC HẲN. Không trùng các ý tưởng đang hiển thị: ${S.ideas.map(x=>x.tieu_de).join("; ")}.`;
+ try{
+  const r=await ask(ideaPrompt(1,old._topic,web,extra),web);
+  const n=((r&&r.y_tuong)||[])[0];
+  if(!n)throw {message:"AI chưa trả về ý tưởng."};
+  const x={...n,_topic:old._topic,_kind:old._kind,_age:old._age||S.age};
+  S.ideas[i]=x;remember(S.ideas);drawIdeas();genPic(x,i);
+ }catch(e){btn.disabled=false;btn.textContent="Đổi";status('<span class="err">'+esc(errMsg(e))+'</span>')}
+ busy=false;
+}
+
+async function reviseGuide(btn){
+ const g=S.guide,wish=($("rev")?.value||"").trim();
+ if(busy||!sample||!g||!wish)return;
+ busy=true;btn.disabled=true;btn.innerHTML='<span class="spin"></span>Đang chỉnh…';
+ const {_svg,_id,_topic,_kind,...cur}=g;
+ const p=`Bạn là người hướng dẫn mỹ thuật và thủ công cho người Việt. Dưới đây là một hướng dẫn đang có (JSON). Hãy CHỈNH LẠI theo yêu cầu của người dùng, giữ những phần không bị yêu cầu đổi, và trả về hướng dẫn hoàn chỉnh mới cùng định dạng JSON.
+Yêu cầu chỉnh: ${wish}
+${ctx(_topic)}
+Quy tắc: vẫn chi tiết từng bước, vừa sức độ tuổi người làm, tự sáng tác không chép mẫu trên mạng, viết tiếng Việt có dấu. Nếu sản phẩm đã đổi thì đổi cả tiêu đề, tóm tắt, nguyên liệu, dụng cụ, các bước cho khớp. Chỉ trả về JSON.
+Hướng dẫn hiện tại:
+${JSON.stringify(cur)}`;
+ try{
+  const n=await ask(p,false);
+  if(!n||!Array.isArray(n.cac_buoc)||!n.cac_buoc.length)throw {message:"AI chưa trả về các bước."};
+  const changed=n.tieu_de!==g.tieu_de||n.tom_tat!==g.tom_tat;
+  S.guide={...n,_topic,_kind,_age:g._age,_iid:g._iid,_id:Date.now().toString(36),_svg:changed?"":_svg,_stepSvg:""};S.done={};cacheGuide(S.guide,g._iid);drawGuide();
+  if(changed)guidePic();
+  stepPics();
+ }catch(e){btn.disabled=false;btn.textContent="Chỉnh lại";const st=$("revSt");if(st)st.innerHTML='<span class="err">'+esc(errMsg(e))+'</span>'}
+ busy=false;
+}
+const stepCache={};
+function stepPic(g,i){
+ if(g._stepSvg){
+  const k=g._id+"|"+g._stepSvg.length;
+  if(!stepCache[k])stepCache[k]=splitSteps(g._stepSvg,g.cac_buoc.length);
+  const u=stepCache[k][i];
+  return u?`<figure class="spic" style="margin:0"><img alt="Hình minh họa bước ${i+1}" src="${u}"></figure>`:`<div class="spic">Bước này chưa có hình</div>`;
+ }
+ if(g._stepWait)return `<div class="spic"><div><span class="spin"></span>Đang vẽ…</div></div>`;
+ if(g._stepErr)return `<div class="spic">Chưa vẽ được hình</div>`;
+ return "";
+}
+function splitSteps(svg,n){
+ const out=[];
+ let doc;try{doc=new DOMParser().parseFromString(svg,"image/svg+xml")}catch(e){return out}
+ if(doc.querySelector("parsererror"))return out;
+ const ser=new XMLSerializer();
+ for(let k=1;k<=n;k++){
+  const d=doc.documentElement.cloneNode(true);
+  const els=[...d.querySelectorAll("[data-step]")];
+  let has=false;
+  for(const el of els){
+   const st=parseInt(el.getAttribute("data-step"),10),only=el.hasAttribute("data-only");
+   if(!(st<=k)||(only&&st!==k)){el.remove();continue}
+   if(st<k&&k<n)el.setAttribute("opacity",String((parseFloat(el.getAttribute("opacity"))||1)*0.35));
+   else has=true;
+  }
+  out.push(has?svgURL(ser.serializeToString(d)):"");
+ }
+ return out;
+}
+async function stepPics(){
+ const g=S.guide;if(!g||!sample||g._stepSvg||g._stepWait)return;
+ g._stepWait=true;g._stepErr=false;drawGuide();
+ const steps=g.cac_buoc.map((s,i)=>`Bước ${i+1}: ${s.tieu_de}. ${s.chi_tiet}`).join("\n");
+ const p=`Vẽ hình minh họa hướng dẫn TỪNG BƯỚC cho bài ${g._kind==="ve"?"vẽ":"thủ công"} "${g.tieu_de}" (${g.tom_tat}). Hình phải cho thấy rõ cái gì làm trước, cái gì làm sau.
+Các bước:
+${steps}
+
+Cách vẽ: trả về MỘT thẻ <svg> duy nhất (có xmlns, viewBox="0 0 400 300", nền trắng) là thành phẩm cuối cùng, nhưng chia thành các nhóm theo bước:
+- Mỗi bước có một <g data-step="k"> (k = 1..${g.cac_buoc.length}) chứa ĐÚNG những gì được thêm vào ở bước k. Các nhóm xếp theo thứ tự bước, nhóm sau vẽ đè lên nhóm trước.
+- ${g._kind==="ve"?"Bước phác thảo: chỉ nét chì mảnh màu xám (#9a9a9a, stroke-width 1.5, fill none). Bước tô màu: các mảng màu tô đè lên. Bước viền mực/chi tiết: nét đậm, chi tiết nhỏ, chữ.":"Thể hiện từng chi tiết được cắt, gấp, dán, ghép vào theo thứ tự; vật liệu đúng màu."}
+- Bước không tạo ra phần nào của sản phẩm (chuẩn bị, chờ khô, dán băng keo…) thì vẽ ký hiệu minh họa việc đó (dụng cụ, đồng hồ, giọt nước, băng keo ở mép giấy…) trong <g data-step="k" data-only="1">, nhóm này chỉ hiện ở bước đó.
+- Có thể thêm mũi tên, đường gióng nét đứt, số đo ngắn để chỉ cách làm, đặt trong <g data-step="k" data-only="1">.
+- Vị trí, tỉ lệ phải khớp với mô tả các bước (ví dụ đường chân trời, vị trí các nhân vật). Tự sáng tác, dễ nhìn trên ảnh nhỏ.
+- Người làm: ${g._age||S.age}. ${ageStyle(g._age||S.age)} Các bước đầu (phác thảo) cũng phải dùng đúng tỉ lệ đó.
+- Không dùng <script>, <image>, <foreignObject>, <use> trỏ ra ngoài, font hay liên kết bên ngoài. Chữ (nếu có) tiếng Việt, font sans-serif. Dưới 14000 ký tự.
+Chỉ trả về thẻ <svg>, không giải thích, không markdown.`;
+ try{
+  const r=await sample(p,{modelTier:ageTier(g._age||S.age)});
+  const svg=cleanSVG(r&&r.text);
+  if(!svg||!/data-step/.test(svg))throw 0;
+  g._stepSvg=svg;cacheGuide(g);
+ }catch(e){g._stepErr=true;if(e&&e.code==="rate_limited")status('<span class="err">AI đang bận, hãy bấm "Vẽ lại ảnh các bước" sau ít phút.</span>')}
+ g._stepWait=false;if(S.guide===g)drawGuide();
+}
+async function guidePic(){
+ const g=S.guide;if(!g)return;
+ const x={tieu_de:g.tieu_de,mo_ta_ngan:g.tom_tat,chat_lieu:(g.nguyen_lieu||[]).map(m=>m.ten),diem_khac_biet:"",_kind:g._kind,_age:g._age};
+ g._svg="";g._picWait=true;drawGuide();
+ await genPic(x,-1);
+ g._picWait=false;if(x._svg)g._svg=x._svg;cacheGuide(g);if(S.guide===g)drawGuide();
+}
+
+async function getGuide(x,btn){
+ if(busy||!sample)return;
+ busy=true;document.querySelectorAll("#ideas button").forEach(b=>b.disabled=true);
+ const old=btn.textContent;btn.innerHTML='<span class="spin"></span>Đang soạn hướng dẫn…';
+ const web=$("web").checked;
+ const p=`Bạn là người hướng dẫn mỹ thuật và thủ công cho người Việt. Viết hướng dẫn CHI TIẾT TỪNG BƯỚC để làm ra sản phẩm hoàn chỉnh cho ý tưởng sau.
+Ý tưởng: ${x.tieu_de} — ${x.mo_ta_ngan}
+Chất liệu gợi ý: ${(x.chat_lieu||[]).join(", ")}
+Điểm khác biệt phải giữ: ${x.diem_khac_biet||"không nêu"}
+${ctx()}
+Yêu cầu:
+- Viết vừa sức đúng độ tuổi người làm: từ ngữ, độ dài mỗi bước, dụng cụ và lưu ý an toàn phù hợp lứa tuổi đó; nói rõ bước nào cần người lớn giúp.
+- Đây là sản phẩm tự sáng tác, không sao chép mẫu trên mạng; các bước phải làm ra đúng điểm khác biệt ở trên.
+- Nguyên liệu có số lượng/kích thước cụ thể (ví dụ: 2 tờ giấy bìa A4 màu đỏ) và gợi ý thứ thay thế dễ tìm.
+- Dụng cụ riêng với nguyên liệu.
+- 6 đến 12 bước, mỗi bước là một việc rõ ràng, có số đo, hình dạng, thứ tự, màu, cách cầm dụng cụ khi cần; người chưa làm bao giờ đọc vẫn làm theo được. Mỗi bước có mẹo hoặc lỗi hay gặp.
+- Với VẼ: nêu bố cục, phác thảo hình khối cơ bản, thứ tự tô màu từ nhạt đến đậm, cách tạo sáng tối, hoàn thiện chi tiết.
+- Có lưu ý an toàn (nhất là khi trẻ em làm), cách hoàn thiện/trưng bày/gói quà, và 2-3 cách biến tấu.
+${web?"Có thể tìm trên web các hướng dẫn gần giống để tham khảo kỹ thuật và ghi vào nguon (chỉ URL thật bạn đã thấy, tối đa 4), nhưng hướng dẫn phải là phiên bản riêng, viết bằng lời của bạn, không chép nguyên văn hay sao y các bước của nguồn.":"Để nguon là mảng rỗng."}
+Viết tiếng Việt có dấu. Chỉ trả về JSON đúng dạng:
+{"tieu_de":"","tom_tat":"","do_kho":"de|trung_binh|kho","thoi_gian_phut":0,"doi_tuong":"","nguyen_lieu":[{"ten":"","so_luong":"","thay_the":""}],"dung_cu":[""],"chuan_bi":[""],"cac_buoc":[{"tieu_de":"","chi_tiet":"","meo":"","thoi_gian_phut":0}],"an_toan":[""],"hoan_thien":"","bien_tau":[""],"nguon":[{"ten":"","url":""}]}`;
+ try{
+  const g=await ask(p,web);
+  if(!g||!Array.isArray(g.cac_buoc)||!g.cac_buoc.length)throw {message:"AI chưa trả về các bước."};
+  g._topic=x._topic;g._kind=x._kind;g._age=x._age||S.age;g._svg=x._svg||"";g._id=Date.now().toString(36);
+  S.guide=g;S.done={};cacheGuide(g,x._iid);drawGuide();stepPics();
+  $("guideSec").scrollIntoView({behavior:"smooth"});
+ }catch(e){status('<span class="err">'+esc(errMsg(e))+'</span>');$("f").scrollIntoView({behavior:"smooth"})}
+ btn.textContent=old;busy=false;document.querySelectorAll("#ideas button").forEach(b=>b.disabled=false);
+}
+
+function li(a){return (a||[]).filter(Boolean).map(t=>`<li>${esc(t)}</li>`).join("")}
+
+function drawGuide(){
+ const g=S.guide;
+ if(!g){$("guideSec").hidden=true;return}
+ $("guideSec").hidden=false;
+ const n=g.cac_buoc.length,d=Object.values(S.done).filter(Boolean).length;
+ const total=g.thoi_gian_phut||g.cac_buoc.reduce((a,b)=>a+(+b.thoi_gian_phut||0),0);
+ const saved=load("xyt-saved",[]).some(s=>s._id===g._id);
+ const src=(g.nguon||[]).filter(s=>/^https:\/\//.test(s.url||""));
+ $("guide").innerHTML=`
+ <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:start">
+  <div><small style="color:var(--mute)">${esc(g._kind==="ve"?"Vẽ":"Thủ công")} · ${esc(g._topic)}</small><h2>${esc(g.tieu_de)}</h2></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="ghost" style="display:inline-flex;align-items:center;text-decoration:none" href="${ART}#g-${esc(g._id)}" target="_blank" rel="noopener" id="tabLink">Mở trong tab mới</a><button class="ghost" id="saveBtn">${saved?"Đã lưu":"Lưu hướng dẫn"}</button><button class="ghost" id="copyBtn">Sao chép</button></div>
+ </div>
+ <div class="hero" style="margin-top:12px">
+  <div class="pic" style="margin:0">${g._svg?`<img alt="Ảnh mẫu: ${esc(g.tieu_de)}" src="${svgURL(g._svg)}">`:g._picWait?'<div><span class="spin"></span>Đang vẽ ảnh mẫu…</div>':"Chưa có ảnh mẫu"}</div>
+  <div><p style="font-size:17px;margin:0">${esc(g.tom_tat)}</p>
+  <p style="margin:10px 0 0"><a class="real" href="${realURL(g.tieu_de)}" target="_blank" rel="noopener">Xem ảnh thật trên mạng</a></p>
+ <div class="facts">
+  <div class="fact"><small>Độ khó</small><b>${esc(lvlTxt(g.do_kho))}</b></div>
+  <div class="fact"><small>Thời gian</small><b>${esc(total)} phút</b></div>
+  <div class="fact"><small>Số bước</small><b>${n}</b></div>
+  <div class="fact"><small>Phù hợp</small><b style="font-size:17px">${esc(g.doi_tuong||"")}</b></div>
+ </div></div></div>
+ <div class="cols">
+  <div><h3>Nguyên liệu</h3><ul>${(g.nguyen_lieu||[]).map(m=>`<li><b>${esc(m.ten)}</b>${m.so_luong?": "+esc(m.so_luong):""}${m.thay_the?`<br><small style="color:var(--mute)">Thay bằng: ${esc(m.thay_the)}</small>`:""}</li>`).join("")}</ul></div>
+  <div><h3>Dụng cụ</h3><ul>${li(g.dung_cu)}</ul>${(g.chuan_bi||[]).length?`<h3 style="margin-top:16px">Chuẩn bị</h3><ul>${li(g.chuan_bi)}</ul>`:""}</div>
+ </div>
+ <h3>Các bước làm</h3>
+ <div style="font-size:14px;color:var(--mute);margin-top:4px">Đã xong ${d}/${n} bước</div>
+ <div class="bar"><i style="width:${n?d/n*100:0}%"></i></div>
+ <p class="legend">Ảnh cạnh mỗi bước: phần đậm là phần làm ở bước đó, phần mờ là các bước trước, ảnh bước cuối là thành phẩm.${g._stepWait?' <span class="spin"></span>Đang vẽ ảnh các bước…':""}</p>
+ <ol class="steps">${g.cac_buoc.map((s,i)=>`<li class="${S.done[i]?"done":""}"><div class="txt">
+  <h3>${esc(s.tieu_de)}${s.thoi_gian_phut?`<small>khoảng ${esc(s.thoi_gian_phut)} phút</small>`:""}</h3>
+  <p>${esc(s.chi_tiet)}</p>
+  ${s.meo?`<div class="tip"><b>Mẹo:</b> ${esc(s.meo)}</div>`:""}
+  <label><input type="checkbox" data-s="${i}" ${S.done[i]?"checked":""}> Xong bước này</label>
+ </div><div class="spicw">${stepPic(g,i)}</div></li>`).join("")}</ol>
+ ${(g.an_toan||[]).length?`<div class="note"><h3>Lưu ý an toàn</h3><ul>${li(g.an_toan)}</ul></div>`:""}
+ ${g.hoan_thien?`<h3 style="margin-top:20px">Hoàn thiện và trưng bày</h3><p>${esc(g.hoan_thien)}</p>`:""}
+ ${(g.bien_tau||[]).length?`<h3 style="margin-top:20px">Biến tấu</h3><ul>${li(g.bien_tau)}</ul>`:""}
+ ${src.length?`<h3 style="margin-top:20px">Nguồn tham khảo</h3><ul>${src.map(s=>`<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.ten||s.url)}</a></li>`).join("")}</ul>`:""}
+ <div class="revise"><h3>Chưa ưng? Chỉnh lại mẫu này</h3>
+  <div><input id="rev" placeholder="ví dụ: đổi sang giấy bìa, làm dễ hơn cho bé 5 tuổi, thêm đèn LED" aria-label="Muốn chỉnh gì"><button class="ghost" id="revBtn">Chỉnh lại</button><button class="ghost" id="picBtn">Vẽ lại ảnh mẫu</button><button class="ghost" id="stepBtn">Vẽ lại ảnh các bước</button></div>
+  <div class="status" id="revSt" aria-live="polite"></div></div>
+ <div style="margin-top:20px"><button class="ghost" id="backBtn">Quay lại danh sách ý tưởng</button></div>`;
+}
+
+for(const ev of["mousedown","contextmenu","auxclick","focusin"])$("guide").addEventListener(ev,e=>{if(e.target.closest("#tabLink"))cacheGuide(S.guide)});
+$("guide").addEventListener("change",e=>{const c=e.target.closest("input[data-s]");if(!c)return;S.done[c.dataset.s]=c.checked;drawGuide()});
+$("guide").addEventListener("click",e=>{
+ const t=e.target.closest("button");if(!t)return;
+ if(t.id==="saveBtn"){const l=load("xyt-saved",[]);if(!l.some(s=>s._id===S.guide._id)){l.unshift(S.guide);save("xyt-saved",l.slice(0,30))}drawGuide();drawSaved()}
+ if(t.id==="copyBtn"){navigator.clipboard.writeText(toText(S.guide)).then(()=>{t.textContent="Đã sao chép"},()=>{t.textContent="Không sao chép được"})}
+ if(t.id==="revBtn"){reviseGuide(t);return}
+ if(t.id==="stepBtn"){if(!S.guide._stepWait&&sample){S.guide._stepSvg="";stepPics()}return}
+ if(t.id==="picBtn"){if(!busy&&sample)guidePic();return}
+ if(t.id==="backBtn"){(S.ideas.length?$("ideasSec"):$("f")).scrollIntoView({behavior:"smooth"})}
+});
+
+function toText(g){
+ const L=[g.tieu_de,g.tom_tat,`Độ khó: ${lvlTxt(g.do_kho)} · Thời gian: ${g.thoi_gian_phut} phút`,"","NGUYÊN LIỆU"];
+ (g.nguyen_lieu||[]).forEach(m=>L.push(`- ${m.ten}${m.so_luong?": "+m.so_luong:""}${m.thay_the?` (thay bằng: ${m.thay_the})`:""}`));
+ L.push("","DỤNG CỤ",...(g.dung_cu||[]).map(x=>"- "+x));
+ if((g.chuan_bi||[]).length)L.push("","CHUẨN BỊ",...g.chuan_bi.map(x=>"- "+x));
+ L.push("","CÁC BƯỚC");
+ g.cac_buoc.forEach((s,i)=>{L.push(`${i+1}. ${s.tieu_de}`,`   ${s.chi_tiet}`);if(s.meo)L.push(`   Mẹo: ${s.meo}`)});
+ if((g.an_toan||[]).length)L.push("","AN TOÀN",...g.an_toan.map(x=>"- "+x));
+ if(g.hoan_thien)L.push("","HOÀN THIỆN",g.hoan_thien);
+ if((g.bien_tau||[]).length)L.push("","BIẾN TẤU",...g.bien_tau.map(x=>"- "+x));
+ return L.join("\n");
+}
+
+function drawSaved(){
+ const l=load("xyt-saved",[]);
+ $("savedSec").hidden=!l.length;
+ $("saved").innerHTML=l.map((g,i)=>`<span style="display:inline-flex;gap:4px"><button class="chip" data-o="${i}">${esc(g.tieu_de)}</button><button class="chip" data-x="${i}" aria-label="Xóa ${esc(g.tieu_de)}">×</button></span>`).join("");
+}
+$("saved").addEventListener("click",e=>{
+ const b=e.target.closest("button");if(!b)return;const l=load("xyt-saved",[]);
+ if(b.dataset.o!=null){S.guide=l[+b.dataset.o];S.done={};drawGuide();stepPics();$("guideSec").scrollIntoView({behavior:"smooth"})}
+ if(b.dataset.x!=null){l.splice(+b.dataset.x,1);save("xyt-saved",l);drawSaved();if(S.guide)drawGuide()}
+});
+
+$("f").addEventListener("submit",e=>{e.preventDefault();getIdeas()});
+const syncDirect=()=>{$("directBtn").hidden=!$("desc").value.trim()};
+$("desc").addEventListener("input",syncDirect);
+$("directBtn").addEventListener("click",async()=>{
+ const d=$("desc").value.trim();if(!d||busy)return;
+ if(!sample){status('<span class="err">Trang chưa kết nối được với AI. Hãy mở trang trong claude.ai và cho phép trang hỏi Claude.</span>');return}
+ const x={tieu_de:d.length>70?d.slice(0,70)+"…":d,mo_ta_ngan:d,chat_lieu:[],diem_khac_biet:"theo đúng mô tả riêng của người dùng",_topic:topicNow(),_kind:S.kind,_age:S.age};
+ status("");
+ await getGuide(x,$("directBtn"));
+ if(S.guide&&S.guide.tieu_de&&!S.guide._svg&&!S.guide._picWait)guidePic();
+});
+
+function start(d){
+ if(d&&d.f)for(const[i,v]of Object.entries(d.f)){const e=$(i);if(e)e.type==="checkbox"?e.checked=!!v:e.value=v}
+ if(d&&d.kind){const{f,...r}=d;S={...S,...r}}
+ if(!AGES.includes(S.age))S.age="Mọi độ tuổi";
+ if(S.guide){S.guide._picWait=false;S.guide._stepWait=false}
+ drawTopics();drawKinds();drawAges();setTimeout(syncDirect,0);S.ideas.forEach(x=>{if(x._pic==="wait")x._pic=""});drawIdeas();drawGuide();drawSaved();
+ if(sample&&S.ideas.some(x=>!x._svg))genPics();
+}
+const ART="https://claude.ai/artifact/BjvAADMB2KcemM4FYy54zU";
+let LB={list:[],i:0};
+function lbShow(){const it=LB.list[LB.i];$("lbImg").src=it.src;$("lbImg").alt=it.cap;$("lbCap").textContent=it.cap;const many=LB.list.length>1;$("lbP").hidden=$("lbN").hidden=!many;$("lbP").disabled=LB.i===0;$("lbN").disabled=LB.i===LB.list.length-1}
+document.addEventListener("click",e=>{
+ const im=e.target.closest(".pic img,.spic img");if(!im)return;
+ const grp=im.closest(".spicw")?[...document.querySelectorAll(".spicw img")]:[im];
+ LB={list:grp.map(x=>({src:x.src,cap:x.alt})),i:Math.max(0,grp.indexOf(im))};
+ $("lb").hidden=false;lbShow();$("lbX").focus();
+});
+$("lbX").addEventListener("click",()=>{$("lb").hidden=true});
+$("lb").addEventListener("click",e=>{if(e.target.id==="lb")$("lb").hidden=true});
+$("lbP").addEventListener("click",()=>{if(LB.i>0){LB.i--;lbShow()}});
+$("lbN").addEventListener("click",()=>{if(LB.i<LB.list.length-1){LB.i++;lbShow()}});
+document.addEventListener("keydown",e=>{if($("lb").hidden)return;if(e.key==="Escape")$("lb").hidden=true;if(e.key==="ArrowLeft")$("lbP").click();if(e.key==="ArrowRight")$("lbN").click()});
+
+let pendingIdea=null;
+function route(){
+ const h=(location.hash||"").slice(1);
+ const solo=/^[gi]-[a-z0-9]+$/.test(h);
+ document.body.classList.toggle("solo",solo);
+ if(!solo)return;
+ const id=h.slice(2);
+ if(h[0]==="g"){const g=load("xyt-g",{})[id];if(g){S.guide=g;S.done={};drawGuide();if(sample)stepPics()}else soloMiss();return}
+ const gid=load("xyt-ig",{})[id],g=gid&&load("xyt-g",{})[gid];
+ if(g){S.guide=g;S.done={};drawGuide();if(sample)stepPics();return}
+ const x=load("xyt-i",{})[id];
+ if(!x){soloMiss();return}
+ S.guide=null;$("guideSec").hidden=false;
+ $("guide").innerHTML=`<h2>${esc(x.tieu_de)}</h2><p>${esc(x.mo_ta_ngan)}</p><p id="soloSt"><span class="spin"></span>Đang soạn hướng dẫn chi tiết…</p>`;
+ pendingIdea=x;if(sample)runPending();
+}
+function soloMiss(){$("guideSec").hidden=false;S.guide=null;$("guide").innerHTML='<h2>Không tìm thấy hướng dẫn</h2><p>Link này chỉ mở được trên trình duyệt đã tạo ra hướng dẫn. Hãy về trang chính để tạo lại.</p>'}
+async function runPending(){
+ const x=pendingIdea;if(!x||!sample)return;pendingIdea=null;
+ const st=$("soloSt")||document.createElement("span");
+ await getGuide(x,st);
+ if(!S.guide)$("guide").innerHTML='<h2>Chưa soạn được hướng dẫn</h2><p>Hãy tải lại trang để thử lại.</p>';
+ else if(!S.guide._svg&&!S.guide._picWait)guidePic();
+}
+addEventListener("hashchange",route);
+$("homeBtn").addEventListener("click",()=>{location.hash="";document.body.classList.remove("solo");drawIdeas();drawSaved();if(!S.guide)$("guideSec").hidden=true;scrollTo(0,0)});
+
+const hot=window.claude?.hot;
+const FIELDS=["topicOwn","who","lvl","time","have","desc","web"];
+hot?.snapshot?.(()=>({...S,f:Object.fromEntries(FIELDS.map(i=>[i,$(i).type==="checkbox"?$(i).checked:$(i).value]))}));
+hot?.ready?hot.ready(d=>{start(d);route()}):(start(hot?.data??{}),route());
+
+(async()=>{
+ try{sample=await window.claude?.use?.("sample")}catch(e){sample=null}
+ if(!sample){status('Trang cần mở trong claude.ai để AI hoạt động.');return}
+ try{const lim=await sample.limits();webOK=!!(lim&&lim.webSearch)}catch(e){}
+ $("webWrap").hidden=!webOK;
+ if(S.ideas.some(x=>!x._svg))genPics();
+ if(S.guide&&!S.guide._stepSvg)stepPics();
+ runPending();
+})();
+}
+</script>
+</body>
+</html>
