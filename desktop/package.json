@@ -1,0 +1,36 @@
+{
+  "name": "xuong-y-tuong-desktop",
+  "productName": "Xuong Y Tuong",
+  "version": "1.0.0",
+  "description": "Xưởng ý tưởng vẽ và thủ công",
+  "author": "Cương",
+  "private": true,
+  "type": "module",
+  "main": "main.js",
+  "scripts": {
+    "prepare-app": "cd .. && npm run build && node -e \"fs.cpSync('public','desktop/public',{recursive:true})\"",
+    "start": "npm run prepare-app && electron .",
+    "exe": "npm run prepare-app && electron-builder --win portable --x64 --publish never"
+  },
+  "build": {
+    "appId": "vn.xuongytuong.app",
+    "files": [
+      "main.js",
+      "public/**"
+    ],
+    "electronLanguages": [
+      "vi",
+      "en-US"
+    ],
+    "win": {
+      "icon": "icon.png"
+    },
+    "portable": {
+      "artifactName": "XuongYTuong.exe"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  }
+}

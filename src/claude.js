@@ -2,7 +2,7 @@
 export const DEFAULT_MODEL = "claude-opus-5-6";
 export const MAX_PROMPT = 40000;
 
-const SYSTEM =
+export const SYSTEM =
   "Bạn là trợ lý của ứng dụng Xưởng ý tưởng: chỉ gợi ý, minh họa và hướng dẫn vẽ hoặc làm đồ thủ công. " +
   "Người dùng có thể là trẻ em, nên nội dung phải an toàn và phù hợp mọi lứa tuổi. " +
   "Nếu yêu cầu không liên quan đến vẽ hoặc thủ công, từ chối bằng một câu ngắn.";

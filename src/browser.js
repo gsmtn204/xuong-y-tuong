@@ -1,18 +1,26 @@
 // Thay cho window.claude khi trang chạy ngoài claude.ai. Có hai cách gọi AI:
-// - khóa riêng: trình duyệt gọi thẳng api.anthropic.com, khóa không đi qua máy chủ của app;
-// - khóa chung: gọi /api/ai trên máy chủ của app (nếu máy chủ có đặt khóa).
-import Anthropic from "@anthropic-ai/sdk";
-import { AppError, DEFAULT_MODEL, parseJSON, runClaude, toAppError } from "./claude.js";
+// - khóa riêng: trình duyệt gọi thẳng nhà cung cấp AI, khóa không đi qua máy chủ của app;
+// - khóa chung: gọi /api/ai trên máy chủ của app (nếu máy chủ có đặt khóa Claude).
+import { AppError, parseJSON } from "./claude.js";
+import { PROVIDERS } from "./providers.js";
 
-const K = "xyt-key", M = "xyt-model";
+export { PROVIDERS };
 const read = (s, k) => { try { return s.getItem(k) || ""; } catch { return ""; } };
-export const getKey = () => read(sessionStorage, K) || read(localStorage, K);
-export const getModel = () => read(localStorage, M) || DEFAULT_MODEL;
-export function setKey(key, model, remember) {
-  sessionStorage.removeItem(K);
-  localStorage.removeItem(K);
-  localStorage.setItem(M, model);
-  if (key) (remember ? localStorage : sessionStorage).setItem(K, key);
+const K = (p) => "xyt-key-" + p, M = (p) => "xyt-model-" + p;
+
+export const getProvider = (shared) => {
+  const p = read(localStorage, "xyt-ai");
+  return Object.hasOwn(PROVIDERS, p) ? p : shared ? "claude" : "gemini";
+};
+export const setProvider = (p) => localStorage.setItem("xyt-ai", p);
+export const getKey = (p) => read(sessionStorage, K(p)) || read(localStorage, K(p));
+export const isKept = (p) => !!read(localStorage, K(p));
+export const getModel = (p) => read(localStorage, M(p)) || PROVIDERS[p].models[0][0];
+export function setKey(p, key, model, remember) {
+  sessionStorage.removeItem(K(p));
+  localStorage.removeItem(K(p));
+  localStorage.setItem(M(p), model);
+  if (key) (remember ? localStorage : sessionStorage).setItem(K(p), key);
 }
 
 async function viaServer(body) {
@@ -31,15 +39,6 @@ async function viaServer(body) {
   return r.text;
 }
 
-async function viaOwnKey(body, apiKey) {
-  const client = new Anthropic({ apiKey, dangerouslyAllowBrowser: true });
-  try {
-    return await runClaude(client, { ...body, model: getModel() });
-  } catch (e) {
-    throw toAppError(e);
-  }
-}
-
 export async function hasSharedKey() {
   try {
     const r = await fetch("api/config");
@@ -49,16 +48,18 @@ export async function hasSharedKey() {
   }
 }
 
-/** Trả về hàm có cùng cách dùng với `sample` của claude.ai, hoặc null nếu chưa có khóa nào. */
+/** Trả về hàm có cùng cách dùng với `sample` của claude.ai, hoặc null nếu AI đang chọn chưa có khóa. */
 export function connect(shared) {
-  if (!getKey() && !shared) return null;
+  const id = getProvider(shared), p = PROVIDERS[id], apiKey = getKey(id), model = getModel(id);
+  if (!apiKey && !(shared && id === "claude")) return null;
   const ask = (prompt, o = {}) => {
     const body = { prompt, tier: o.modelTier, webSearch: !!o.webSearch };
-    const key = getKey();
-    return key ? viaOwnKey(body, key) : viaServer(body);
+    return apiKey ? p.ask({ ...body, apiKey, model }) : viaServer(body);
   };
   const sample = async (prompt, o) => ({ text: await ask(prompt, o) });
   sample.json = async (prompt, o) => parseJSON(await ask(prompt, o));
-  sample.limits = async () => ({ webSearch: true });
+  sample.limits = async () => ({ webSearch: !!p.webSearch });
+  sample.parallel = p.parallel;
+  sample.label = p.name.replace(/ \(.*/, "");
   return sample;
 }

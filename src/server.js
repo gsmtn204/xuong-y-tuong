@@ -22,7 +22,7 @@ const HEADERS = {
   "referrer-policy": "no-referrer",
   "content-security-policy":
     "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; " +
-    "font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.anthropic.com; " +
+    "font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com https://openrouter.ai; " +
     "frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
 };
 

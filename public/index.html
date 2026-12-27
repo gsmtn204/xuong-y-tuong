@@ -139,11 +139,14 @@ a{color:var(--teal)}
  <details class="panel" id="keyBox" hidden style="margin:0 0 20px">
   <summary id="keySum" style="cursor:pointer;font-weight:600"></summary>
   <form id="keyForm" style="margin-top:12px">
-   <p style="margin:0 0 12px"><span id="keyNote"></span> Khóa chỉ được gửi thẳng từ trình duyệt này tới Anthropic, không qua máy chủ của ứng dụng. <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">Tạo khóa API</a></p>
-   <div class="row opts">
-    <label><span class="lab">Khóa API</span><input id="keyIn" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…"></label>
-    <label><span class="lab">Model</span><select id="keyModel"><option value="claude-opus-5-6">Opus: đẹp nhất, giá cao nhất</option><option value="claude-sonnet-5-6">Sonnet: giá bằng nửa Opus</option><option value="claude-haiku-5-5">Haiku: rẻ nhất, ảnh đơn giản hơn</option></select></label>
+   <div class="row opts" style="margin-bottom:12px">
+    <label><span class="lab">Chọn AI</span><select id="keyAI"></select></label>
+    <label><span class="lab">Model</span><select id="keyModel"></select></label>
+    <label id="keyOwnW" hidden><span class="lab">Tên model</span><input id="keyOwn" autocomplete="off" spellcheck="false"></label>
+    <label><span class="lab">Khóa API</span><input id="keyIn" type="password" autocomplete="off" spellcheck="false"></label>
    </div>
+   <p style="margin:0 0 12px"><span id="keyNote"></span> <a id="keyURL" target="_blank" rel="noopener">Lấy khóa API</a></p>
+   <p style="margin:0 0 12px;font-size:14px;color:var(--mute)">Khóa được gửi thẳng tới nhà cung cấp AI bạn chọn, không qua máy chủ nào khác.</p>
    <label class="check" style="margin-bottom:12px"><input type="checkbox" id="keyKeep"> Nhớ khóa trên trình duyệt này (đừng chọn nếu dùng máy chung)</label>
    <button class="ghost" type="submit">Lưu</button> <button class="ghost" type="button" id="keyDel" hidden>Xóa khóa</button>
   </form>
@@ -256,7 +259,7 @@ function topicNow(){return $("topicOwn").value.trim()||S.topic}
 function kindName(){return S.kind==="ve"?"vẽ":"thủ công"}
 function status(html){$("st").innerHTML=html}
 function noAI(){
- if(ownAI){$("keyBox").open=true;$("keyBox").scrollIntoView({behavior:"smooth"});status('<span class="err">Hãy nhập khóa API ở khung phía trên để AI hoạt động.</span>')}
+ if(ownAI){$("keyBox").open=true;$("keyBox").scrollIntoView({behavior:"smooth"});status('<span class="err">Hãy chọn AI và nhập khóa ở khung phía trên.</span>')}
  else status('<span class="err">Trang chưa kết nối được với AI. Hãy tải lại trang, hoặc mở trong claude.ai và cho phép trang hỏi Claude.</span>');
 }
 
@@ -287,12 +290,12 @@ async function getIdeas(){
  busy=true;$("goBtn").disabled=true;
  status('<span class="spin"></span>Đang nghĩ ý tưởng về “'+esc(topicNow())+'”…');
  const web=$("web").checked;
- const p=ideaPrompt(6,topicNow(),web,"");
+ const p=ideaPrompt(6,topicNow(),web,""),ai=sample.label;
  try{
   const r=await ask(p,web);
   const list=(r&&r.y_tuong)||[];
   if(!list.length)throw {message:"AI chưa trả về ý tưởng nào."};
-  S.ideas=list.map(x=>({...x,_topic:topicNow(),_kind:S.kind,_age:S.age}));S.guide=null;remember(S.ideas);$("goBtn").textContent="Gợi ý ý tưởng khác";
+  S.ideas=list.map(x=>({...x,_topic:topicNow(),_kind:S.kind,_age:S.age,_ai:ai}));S.guide=null;remember(S.ideas);$("goBtn").textContent="Gợi ý ý tưởng khác";
   drawIdeas();$("guideSec").hidden=true;status("");genPics();
   $("ideasSec").scrollIntoView({behavior:"smooth"});
  }catch(e){status('<span class="err">'+esc(errMsg(e))+'</span>')}
@@ -324,10 +327,10 @@ function prevTxt(t){
  return p.length?"- Những ý tưởng sau ĐÃ gợi ý cho người này rồi, không lặp lại và không làm biến thể quá giống: "+p.join("; "):"";
 }
 function errMsg(e){
- if(e&&e.code==="rate_limited")return "AI đang bận, hãy thử lại sau ít phút.";
+ if(e&&e.code==="rate_limited")return "AI đang bận hoặc đã hết lượt miễn phí. Hãy thử lại sau ít phút, hoặc đổi sang AI khác ở đầu trang.";
  if(e&&e.code==="quota")return "Đã hết lượt: "+e.message+". Mai bạn quay lại, hoặc nhập khóa API riêng ở đầu trang.";
  if(e&&e.code==="bad_key")return "Khóa API không đúng hoặc đã bị khóa. Hãy kiểm tra lại ở đầu trang.";
- if(e&&e.code==="no_credit")return "Tài khoản API của bạn đã hết tiền. Hãy nạp thêm trong Claude Console.";
+ if(e&&e.code==="no_credit")return "Tài khoản API của bạn đã hết tiền hoặc chưa nạp tiền. Hãy nạp thêm, hoặc chọn AI có gói miễn phí ở đầu trang.";
  if(e&&e.code==="not_granted")return "Bạn chưa cho phép trang hỏi Claude.";
  return "Có lỗi: "+((e&&e.message)||"không rõ")+". Hãy thử lại.";
 }
@@ -341,7 +344,7 @@ function drawIdeas(){
   <div class="pic" id="pic-${i}">${picHTML(x,i)}</div>
   <h3>${esc(x.tieu_de)}</h3>
   <p>${esc(x.mo_ta_ngan)}</p>
-  <div class="tags"><span class="tag d-${esc(x.do_kho)}">${esc(lvlTxt(x.do_kho))}</span><span class="tag">${esc(x.thoi_gian_phut)} phút</span>${x.doi_tuong?`<span class="tag">${esc(x.doi_tuong)}</span>`:""}</div>
+  <div class="tags"><span class="tag d-${esc(x.do_kho)}">${esc(lvlTxt(x.do_kho))}</span><span class="tag">${esc(x.thoi_gian_phut)} phút</span>${x.doi_tuong?`<span class="tag">${esc(x.doi_tuong)}</span>`:""}${x._ai?`<span class="tag">${esc(x._ai)}</span>`:""}</div>
   <p style="font-size:14px"><b>Cần:</b> ${esc((x.chat_lieu||[]).join(", "))}</p>
   ${x.diem_khac_biet?`<p class="tip" style="color:var(--ink);font-size:14px"><b>Điểm khác biệt:</b> ${esc(x.diem_khac_biet)}</p>`:""}
   ${x.vi_sao_hop?`<p style="font-size:14px">${esc(x.vi_sao_hop)}</p>`:""}
@@ -416,17 +419,17 @@ function cacheGuide(g,iid){
 async function genPics(){
  const list=S.ideas,q=list.map((x,i)=>i).filter(i=>!list[i]._svg&&list[i]._pic!=="wait");
  const worker=async()=>{while(q.length){const i=q.shift();if(S.ideas!==list)return;await genPic(list[i],i)}};
- await Promise.all([worker(),worker(),worker()]);
+ await Promise.all(Array.from({length:sample?.parallel||3},worker));
 }
 
 async function moreIdeas(){
  if(busy||!sample||!S.ideas.length)return;
  busy=true;const b=$("moreBtn");b.disabled=true;$("moreSt").innerHTML='<span class="spin"></span>Đang nghĩ thêm ý tưởng…';
- const t=S.ideas[0]._topic,web=$("web").checked;
+ const t=S.ideas[0]._topic,web=$("web").checked,ai=sample.label;
  const extra="- Đang hiển thị các ý tưởng sau, không lặp lại: "+S.ideas.map(x=>x.tieu_de).join("; ");
  try{
   const r=await ask(ideaPrompt(3,t,web,extra),web);
-  const list=((r&&r.y_tuong)||[]).map(x=>({...x,_topic:t,_kind:S.ideas[0]._kind,_age:S.ideas[0]._age||S.age}));
+  const list=((r&&r.y_tuong)||[]).map(x=>({...x,_topic:t,_kind:S.ideas[0]._kind,_age:S.ideas[0]._age||S.age,_ai:ai}));
   if(!list.length)throw {message:"AI chưa trả về ý tưởng nào."};
   S.ideas.push(...list);remember(S.ideas);drawIdeas();$("moreSt").textContent="";genPics();
  }catch(e){$("moreSt").innerHTML='<span class="err">'+esc(errMsg(e))+'</span>'}
@@ -436,7 +439,7 @@ $("moreBtn").addEventListener("click",moreIdeas);
 
 async function changeIdea(i,btn){
  if(busy||!sample)return;
- const old=S.ideas[i],wish=($("chg-"+i)?.value||"").trim();
+ const ai=sample.label,old=S.ideas[i],wish=($("chg-"+i)?.value||"").trim();
  busy=true;btn.disabled=true;btn.innerHTML='<span class="spin"></span>';
  const web=$("web").checked;
  const extra=wish
@@ -446,7 +449,7 @@ async function changeIdea(i,btn){
   const r=await ask(ideaPrompt(1,old._topic,web,extra),web);
   const n=((r&&r.y_tuong)||[])[0];
   if(!n)throw {message:"AI chưa trả về ý tưởng."};
-  const x={...n,_topic:old._topic,_kind:old._kind,_age:old._age||S.age};
+  const x={...n,_topic:old._topic,_kind:old._kind,_age:old._age||S.age,_ai:ai};
   S.ideas[i]=x;remember(S.ideas);drawIdeas();genPic(x,i);
  }catch(e){btn.disabled=false;btn.textContent="Đổi";status('<span class="err">'+esc(errMsg(e))+'</span>')}
  busy=false;
@@ -723,30 +726,42 @@ hot?.ready?hot.ready(d=>{start(d);route()}):(start(hot?.data??{}),route());
 async function ready(){
  webOK=false;
  if(sample)try{const lim=await sample.limits();webOK=!!(lim&&lim.webSearch)}catch(e){}
- $("webWrap").hidden=!webOK;
+ $("webWrap").hidden=!webOK;if(!webOK)$("web").checked=false;
  if(!sample)return;
  if(S.ideas.some(x=>!x._svg))genPics();
  if(S.guide&&!S.guide._stepSvg)stepPics();
  runPending();
 }
-function drawKey(){
- const k=ownAI.getKey();
- $("keyBox").hidden=false;$("keyModel").value=ownAI.getModel();
- $("keySum").textContent=k?"Đang dùng khóa API của bạn":shared?"Dùng khóa API riêng (không bắt buộc)":"Nhập khóa API để bắt đầu";
- $("keyNote").textContent=shared?"Ứng dụng có lượt dùng miễn phí mỗi ngày. Nhập khóa riêng nếu bạn muốn dùng nhiều hơn.":"Ứng dụng dùng AI Claude. Bạn trả tiền trực tiếp cho Anthropic theo lượng dùng.";
- $("keyDel").hidden=!k;
+function drawModels(p){
+ const m=ownAI.getModel(p),l=ownAI.PROVIDERS[p].models,known=l.some(x=>x[0]===m);
+ $("keyModel").innerHTML=l.map(x=>`<option value="${esc(x[0])}">${esc(x[1])}</option>`).join("")+'<option value="">Model khác…</option>';
+ $("keyModel").value=known?m:"";$("keyOwn").value=known?"":m;$("keyOwnW").hidden=known;
 }
+function drawKey(){
+ const p=ownAI.getProvider(shared),P=ownAI.PROVIDERS[p],k=ownAI.getKey(p),free=shared&&p==="claude"&&!k;
+ $("keyBox").hidden=false;
+ $("keyAI").innerHTML=Object.entries(ownAI.PROVIDERS).map(([id,x])=>`<option value="${id}">${esc(x.name)}${x.free?" · có gói miễn phí":""}${ownAI.getKey(id)?" ✓":""}</option>`).join("");
+ $("keyAI").value=p;drawModels(p);
+ $("keySum").textContent=k||free?"AI đang dùng: "+P.name:"Chọn AI và nhập khóa để bắt đầu";
+ $("keyNote").textContent=free?"Ứng dụng có lượt dùng miễn phí mỗi ngày. Nhập khóa riêng nếu bạn muốn dùng nhiều hơn.":P.note;
+ $("keyURL").href=P.keyURL;$("keyIn").placeholder=k?"Đã lưu, để trống nếu không đổi":"Dán khóa vào đây";
+ $("keyKeep").checked=location.protocol==="app:"||ownAI.isKept(p);$("keyDel").hidden=!k;
+}
+$("keyAI").addEventListener("change",()=>{ownAI.setProvider($("keyAI").value);$("keyIn").value="";sample=ownAI.connect(shared);drawKey();status("");ready()});
+$("keyModel").addEventListener("change",()=>{$("keyOwnW").hidden=!!$("keyModel").value;if(!$("keyModel").value)$("keyOwn").focus()});
 $("keyForm").addEventListener("submit",e=>{
- e.preventDefault();const k=$("keyIn").value.trim()||ownAI.getKey();if(!k)return;
- ownAI.setKey(k,$("keyModel").value,$("keyKeep").checked);$("keyIn").value="";
+ e.preventDefault();const p=$("keyAI").value,k=$("keyIn").value.trim()||ownAI.getKey(p),m=$("keyModel").value||$("keyOwn").value.trim();
+ if(!k){$("keyIn").focus();return}
+ if(!m){$("keyOwn").focus();return}
+ ownAI.setProvider(p);ownAI.setKey(p,k,m,$("keyKeep").checked);$("keyIn").value="";
  sample=ownAI.connect(shared);drawKey();$("keyBox").open=false;status("");ready();
 });
-$("keyDel").addEventListener("click",()=>{ownAI.setKey("",$("keyModel").value,false);sample=ownAI.connect(shared);drawKey();ready()});
+$("keyDel").addEventListener("click",()=>{const p=$("keyAI").value;ownAI.setKey(p,"",ownAI.getModel(p),false);sample=ownAI.connect(shared);drawKey();ready()});
 (async()=>{
  if(window.claude){try{sample=await window.claude.use?.("sample")}catch(e){}}
  else try{
   ownAI=await import("./ai.js");shared=await ownAI.hasSharedKey();sample=ownAI.connect(shared);drawKey();
-  $("keyKeep").checked=!!localStorage.getItem("xyt-key");$("keyBox").open=!sample;
+  $("keyBox").open=!sample;
  }catch(e){ownAI=null}
  if(!sample&&!ownAI)status("Trang chưa kết nối được với AI. Hãy mở trang qua máy chủ của ứng dụng hoặc trong claude.ai.");
  await ready();

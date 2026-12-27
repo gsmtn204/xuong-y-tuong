@@ -23,13 +23,35 @@ npm start        # mở http://localhost:3000
 npm test         # chạy thử với AI giả, không tốn tiền
 ```
 
+## Bản Windows (.exe)
+
+```bash
+cd desktop
+npm ci
+npm run exe      # tạo desktop/dist/XuongYTuong.exe
+npm start        # mở thử bản desktop, không đóng gói
+```
+
+File `.exe` chạy ngay, không cần cài đặt. File chưa có chữ ký số nên Windows SmartScreen có thể cảnh báo ở lần mở đầu. Bản này luôn dùng khóa API do người dùng nhập; không nhúng khóa vào file `.exe`, vì ai cũng lấy ra được.
+
+## Các AI dùng được
+
+| AI | Chi phí | Ghi chú |
+|---|---|---|
+| Gemini | Có gói miễn phí | Điều khoản của Google yêu cầu người dùng từ 18 tuổi và **không cho dùng trong ứng dụng hướng tới hoặc có khả năng được người dưới 18 tuổi dùng**. Nội dung ở gói miễn phí có thể được Google sử dụng. |
+| OpenRouter | Miễn phí khoảng 50 lượt mỗi ngày | Mỗi lần chọn ngẫu nhiên một AI miễn phí. |
+| ChatGPT | Trả tiền | Dùng khóa API của OpenAI, khác với gói ChatGPT Plus. |
+| Claude | Trả tiền | Dùng khóa API của Anthropic, khác với gói Claude Pro. |
+
+Danh sách AI và model nằm trong `src/providers.js`. Tên model và gói miễn phí hay thay đổi; trong app có mục "Model khác…" để tự nhập tên model.
+
 ## Ai trả tiền AI?
 
-App gọi Claude qua API của Anthropic, tính tiền theo lượng dùng. Có hai cách, chọn bằng một biến môi trường:
+Có hai cách, chọn bằng một biến môi trường (khóa chung chỉ dùng được với Claude):
 
 | Cách | Thiết lập | Người dùng cần làm gì |
 |---|---|---|
-| Mỗi người tự nhập khóa | Không đặt `ANTHROPIC_API_KEY` | Nhập khóa API của mình ở đầu trang. Khóa đi thẳng từ trình duyệt tới Anthropic, không qua máy chủ của app. |
+| Mỗi người tự nhập khóa | Không đặt `ANTHROPIC_API_KEY` | Nhập khóa API của mình ở đầu trang. Khóa đi thẳng từ trình duyệt tới nhà cung cấp AI, không qua máy chủ của app. |
 | Chủ app trả chung | Đặt `ANTHROPIC_API_KEY` trên máy chủ | Không cần gì. Ai muốn dùng nhiều hơn vẫn có thể nhập khóa riêng. |
 
 ### Biến môi trường
@@ -63,6 +85,8 @@ Nếu chỉ dùng cách mỗi người tự nhập khóa, sau khi build có th�
 |---|---|
 | `public/index.html` | Giao diện và toàn bộ câu lệnh gửi cho AI |
 | `src/claude.js` | Phần gọi Claude dùng chung |
+| `src/providers.js` | Các AI để chọn: Gemini, OpenRouter, ChatGPT, Claude |
+| `desktop/` | Vỏ Windows và cách đóng gói `.exe` |
 | `src/browser.js` | Gọi AI từ trình duyệt; build thành `public/ai.js` |
 | `src/server.js` | Máy chủ và giới hạn lượt dùng |
 | `test/` | Kiểm tra máy chủ với AI giả |
