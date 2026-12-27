@@ -6,7 +6,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with: { ref: 3ec1eb3 }
+        with: { ref: 3ec1eb36db23cbb4c6af29d02fd989e818cda961 }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm ci && cd desktop && npm ci && npm run exe
