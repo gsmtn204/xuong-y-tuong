@@ -1,0 +1,23 @@
+name: Chẩn đoán
+on: { push: { branches: [chay-doc-lap], paths: [".github/workflows/chan-doan.yml"] } }
+permissions: { contents: read }
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: 3ec1eb3 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci && cd desktop && npm ci && npm run exe
+      - uses: actions/upload-artifact@v4
+        with: { name: linux-exe, path: desktop/dist/XuongYTuong.exe, retention-days: 1, compression-level: 0 }
+  windows:
+    needs: linux
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: linux-exe }
+      - shell: pwsh
+        run: ./desktop/smoke.ps1 ./XuongYTuong.exe linux

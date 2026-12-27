@@ -6,11 +6,12 @@ import { PROVIDERS } from "./providers.js";
 
 export { PROVIDERS };
 const read = (s, k) => { try { return s.getItem(k) || ""; } catch { return ""; } };
-const K = (p) => "xyt-key-" + p, M = (p) => "xyt-model-" + p;
+// Bản đầu chỉ có Claude và lưu ở "xyt-key", "xyt-model": giữ nguyên để người cũ không mất khóa.
+const K = (p) => (p === "claude" ? "xyt-key" : "xyt-key-" + p), M = (p) => (p === "claude" ? "xyt-model" : "xyt-model-" + p);
 
 export const getProvider = (shared) => {
   const p = read(localStorage, "xyt-ai");
-  return Object.hasOwn(PROVIDERS, p) ? p : shared ? "claude" : "gemini";
+  return Object.hasOwn(PROVIDERS, p) ? p : shared || getKey("claude") ? "claude" : "gemini";
 };
 export const setProvider = (p) => localStorage.setItem("xyt-ai", p);
 export const getKey = (p) => read(sessionStorage, K(p)) || read(localStorage, K(p));

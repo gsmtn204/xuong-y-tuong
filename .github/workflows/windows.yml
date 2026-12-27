@@ -9,6 +9,8 @@ jobs:
   build:
     runs-on: windows-latest
     timeout-minutes: 20
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -18,22 +20,34 @@ jobs:
         working-directory: desktop
       - run: npm run setup
         working-directory: desktop
-      - run: npx electron-builder --win portable --x64 --publish never
+      - run: npm run exe
         working-directory: desktop
       - name: Mở thử bản chạy thẳng
-        if: always()
         shell: pwsh
         run: ./desktop/smoke.ps1 desktop/dist/XuongYTuong.exe portable
-      - name: Cài rồi mở thử bản cài đặt
-        if: always()
+      - name: Cài, mở thử rồi gỡ bản cài đặt
         shell: pwsh
         run: |
+          $dir = "$env:LOCALAPPDATA/Programs"
           Start-Process desktop/dist/XuongYTuong-CaiDat.exe -ArgumentList "/S" -Wait
-          $exe = Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter "Xuong*.exe" | Select-Object -First 1
-          Get-ChildItem ([Environment]::GetFolderPath("Desktop")) | Select-Object Name
+          $exe = Get-ChildItem $dir -Recurse -Filter "Xuong*.exe" | Select-Object -First 1
+          $lnk = Get-ChildItem ([Environment]::GetFolderPath("Desktop")) -Filter "*.lnk" | Where-Object { $_.Name -like "X*ng*" }
+          Write-Host "Da cai: $($exe.FullName); loi tat: $($lnk.Name)"
+          if (-not $exe -or -not $lnk) { exit 1 }
           ./desktop/smoke.ps1 $exe.FullName setup
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: shots, path: shots, retention-days: 3 }
-      - uses: actions/upload-artifact@v4
-        with: { name: cai-dat, path: desktop/dist/XuongYTuong*.exe, retention-days: 3, compression-level: 0 }
+          if ($LASTEXITCODE) { exit 1 }
+          $un = Get-ChildItem $exe.DirectoryName -Filter "Uninstall*.exe" | Select-Object -First 1
+          Start-Process $un.FullName -ArgumentList "/S" -Wait
+          Start-Sleep 10
+          Write-Host "Con lai sau khi go: $(Test-Path $exe.FullName)"
+          if (Test-Path $exe.FullName) { exit 1 }
+      # Bản nháp: chỉ người có quyền sửa kho mới thấy, muốn công khai phải tự bấm Publish.
+      - name: Đưa file vào bản phát hành nháp
+        shell: bash
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          tag="v$(node -p "require('./desktop/package.json').version")"
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --draft --target "$GITHUB_SHA" --title "Xưởng ý tưởng $tag" --notes "Bản Windows 10/11 64-bit."
+          if [ "$(gh release view "$tag" --json isDraft --jq .isDraft)" = "true" ]; then
+            gh release upload "$tag" desktop/dist/XuongYTuong.exe desktop/dist/XuongYTuong-CaiDat.exe shots/*.png --clobber
+          fi

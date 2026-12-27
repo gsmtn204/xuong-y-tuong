@@ -15,6 +15,7 @@ const client = env.ANTHROPIC_API_KEY ? new Anthropic({ apiKey: env.ANTHROPIC_API
 const FILES = {
   "/": ["index.html", "text/html; charset=utf-8"],
   "/index.html": ["index.html", "text/html; charset=utf-8"],
+  "/samples.js": ["samples.js", "text/javascript; charset=utf-8"],
   "/ai.js": ["ai.js", "text/javascript; charset=utf-8"],
 };
 const HEADERS = {

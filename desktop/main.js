@@ -1,11 +1,19 @@
 // Vỏ Windows cho Xưởng ý tưởng: mở trang trong public/ bằng cửa sổ riêng, không cần máy chủ.
-import { app, BrowserWindow, Menu, net, protocol, shell } from "electron";
+import { app, BrowserWindow, dialog, Menu, net, protocol, shell } from "electron";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
+// Nếu hỏng ngay lúc mở thì hiện lỗi, thay vì im lặng không có gì xảy ra.
+const fail = (e) => {
+  dialog.showErrorBox("Xưởng ý tưởng không mở được", `${e?.stack || e}\n\nWindows ${process.getSystemVersion()}, bản ${app.getVersion()}`);
+  app.exit(1);
+};
+process.on("uncaughtException", fail);
+process.on("unhandledRejection", fail);
+
 // Địa chỉ cố định để dữ liệu đã lưu (localStorage) còn nguyên sau mỗi lần mở.
 const ORIGIN = "app://xuong";
-const FILES = { "/": "index.html", "/index.html": "index.html", "/ai.js": "ai.js" };
+const FILES = { "/": "index.html", "/index.html": "index.html", "/ai.js": "ai.js", "/samples.js": "samples.js" };
 const CSP =
   "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; " +
   "font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com https://openrouter.ai; " +
@@ -50,7 +58,7 @@ app.on("web-contents-created", (_e, wc) => {
 });
 
 function openWindow(url = ORIGIN + "/") {
-  new BrowserWindow(windowOptions).loadURL(url);
+  new BrowserWindow(windowOptions).loadURL(url).catch(fail);
 }
 
 // Chỉ chạy một bản: mở lần hai thì đưa cửa sổ đang có ra trước.
