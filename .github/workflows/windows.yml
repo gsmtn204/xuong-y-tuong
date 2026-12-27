@@ -47,7 +47,7 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           tag="v$(node -p "require('./desktop/package.json').version")"
-          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --draft --target "$GITHUB_SHA" --title "Xưởng ý tưởng $tag" --notes "Bản Windows 10/11 64-bit."
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --draft --title "Xưởng ý tưởng $tag" --notes "Bản Windows 10/11 64-bit."
           if [ "$(gh release view "$tag" --json isDraft --jq .isDraft)" = "true" ]; then
             gh release upload "$tag" desktop/dist/XuongYTuong.exe desktop/dist/XuongYTuong-CaiDat.exe shots/*.png --clobber
           fi
