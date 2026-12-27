@@ -10,7 +10,8 @@
   "scripts": {
     "prepare-app": "cd .. && npm run build && node -e \"fs.cpSync('public','desktop/public',{recursive:true})\"",
     "start": "npm run prepare-app && electron .",
-    "exe": "npm run prepare-app && electron-builder --win portable --x64 --publish never"
+    "exe": "npm run prepare-app && electron-builder --win portable --x64 --publish never",
+    "setup": "npm run prepare-app && electron-builder --win nsis --x64 --publish never"
   },
   "build": {
     "appId": "vn.xuongytuong.app",
@@ -27,6 +28,23 @@
     },
     "portable": {
       "artifactName": "XuongYTuong.exe"
+    },
+    "nsis": {
+      "artifactName": "XuongYTuong-CaiDat.exe",
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Xưởng ý tưởng",
+      "uninstallDisplayName": "Xưởng ý tưởng",
+      "installerLanguages": [
+        "vi_VN",
+        "en_US"
+      ],
+      "displayLanguageSelector": false,
+      "deleteAppDataOnUninstall": false,
+      "differentialPackage": false
     }
   },
   "devDependencies": {

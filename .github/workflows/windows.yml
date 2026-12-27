@@ -1,0 +1,39 @@
+name: Bản Windows
+on:
+  push:
+    branches: [main, chay-doc-lap]
+    paths: ["desktop/**", "public/**", "src/**", "package*.json", ".github/workflows/windows.yml"]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm ci
+        working-directory: desktop
+      - run: npm run setup
+        working-directory: desktop
+      - run: npx electron-builder --win portable --x64 --publish never
+        working-directory: desktop
+      - name: Mở thử bản chạy thẳng
+        if: always()
+        shell: pwsh
+        run: ./desktop/smoke.ps1 desktop/dist/XuongYTuong.exe portable
+      - name: Cài rồi mở thử bản cài đặt
+        if: always()
+        shell: pwsh
+        run: |
+          Start-Process desktop/dist/XuongYTuong-CaiDat.exe -ArgumentList "/S" -Wait
+          $exe = Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter "Xuong*.exe" | Select-Object -First 1
+          Get-ChildItem ([Environment]::GetFolderPath("Desktop")) | Select-Object Name
+          ./desktop/smoke.ps1 $exe.FullName setup
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: shots, path: shots, retention-days: 3 }
+      - uses: actions/upload-artifact@v4
+        with: { name: cai-dat, path: desktop/dist/XuongYTuong*.exe, retention-days: 3, compression-level: 0 }
